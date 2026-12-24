@@ -35,12 +35,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .page{padding-block:22px 170px}.page.nar{max-width:680px}
 :root{--grijs:light-dark(#adb5bd,#66727e);--vel:light-dark(#f7f8f9,#1b2127)}
 .map{width:100%;display:block;background:var(--vel);border-radius:16px}
-.map text{font:700 11px Archivo,Arial,sans-serif;fill:var(--ink)}
-.map text.n{paint-order:stroke;stroke:light-dark(#f1f3f5e6,#1f262de6);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}.map text.uit{fill:var(--mut);font-weight:600}
+.map text{font:600 9.5px Archivo,Arial,sans-serif;fill:var(--ink)}
+.map text.n{paint-order:stroke;stroke:light-dark(#f1f3f5e6,#1f262de6);stroke-width:3px;stroke-linejoin:round;pointer-events:none}.map text.uit{fill:var(--mut)}
 .map g[data-a]{cursor:pointer}
-.map path.l{fill:none;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}.map path.rand{fill:none;stroke:light-dark(#f1f3f5,#1f262d);stroke-width:11}
+.map path.l{fill:none;stroke-width:5.5;stroke-linejoin:round;stroke-linecap:round}.map path.rand{fill:none;stroke:light-dark(#f1f3f5,#1f262d);stroke-width:9}
 .stad path{fill:none;stroke-linejoin:round;stroke-linecap:round}.stad .kom{fill:light-dark(#e9ecef,#252d35)}.stad .park{fill:light-dark(#d8dee2,#303b45)}
-.stad .weg{stroke:light-dark(#cdd4da,#3a4651);stroke-width:1.5}.stad .water{stroke:light-dark(#bcc8d1,#445463);stroke-width:4.5}
+.stad .weg{stroke:light-dark(#d9dfe4,#333e48);stroke-width:1.2}.stad .water{stroke:light-dark(#cbd5dc,#3b4955);stroke-width:4}
 .zk{margin-bottom:34px}.zk h2{margin:4px 0 10px}
 .leg{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:8px}.leg button{display:flex;align-items:center;gap:10px;min-height:46px;font-weight:700;font-size:15px;line-height:1.2}.leg .bul{min-width:42px;height:28px;font-size:14px}
 .leg .uit{color:var(--mut)}.leg .uit .bul{background:var(--off);color:var(--ink)}.leg small{display:block;font-size:13px;font-weight:500}

@@ -72,30 +72,30 @@ const bocht=(p,r=16)=>p.reduce((d,b,i)=>{const a=p[i-1],c=p[i+1];if(!a)return 'M
  const naar=q=>{const x=q[0]-b[0],y=q[1]-b[1],l=Math.hypot(x,y),t=Math.min(r,l/2)/l;return[b[0]+x*t,b[1]+y*t].map(v=>v.toFixed(1))};return d+`L${naar(a)}Q${b} ${naar(c)}`},'');
 /* lange stationsnamen over twee regels */
 const breek=t=>{if(t.length<13||!t.includes(' '))return[t];const w=t.split(' ');let best=[t],m=99;for(let i=1;i<w.length;i++){const r=[w.slice(0,i).join(' '),w.slice(i).join(' ')],l=Math.max(...r.map(x=>x.length));if(l<m){m=l;best=r}}return best};
-const meet=(()=>{const c=document.createElement('canvas').getContext('2d');return t=>{c.font='700 11px Archivo,Arial,sans-serif';return c.measureText(t).width}})();
+const meet=(()=>{const c=document.createElement('canvas').getContext('2d');return t=>{c.font='600 9.5px Archivo,Arial,sans-serif';return c.measureText(t).width}})();
 /* zoekt voor elke naam de plek met de minste overlap met lijnen, stations en andere namen */
-function namen(net){const H=12.5,punt=net.flatMap(g=>{const o=[];g.p.forEach((a,i)=>{const b=g.p[i+1];if(b){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);for(let k=0;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,4])}});return[...o,...g.s.map(q=>[...q,6]),...[[-8,0],[8,0]].map(d=>[g.b[0]+d[0],g.b[1],11])]});
+function namen(net){const H=11,punt=net.flatMap(g=>{const o=[];g.p.forEach((a,i)=>{const b=g.p[i+1];if(b){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);for(let k=0;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,4])}});return[...o,...g.s.map(q=>[...q,6]),...[[-8,0],[8,0]].map(d=>[g.b[0]+d[0],g.b[1],11])]});
  const alle=net.flatMap(g=>g.s.map((q,i)=>{const r=breek(g.l.s[i]),w=Math.max(...r.map(meet))+1,h=r.length*H;
-  const opt=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1]].map(([a,b],k)=>{const d=a&&b?7:10,x=q[0]+a*d-(a<0?w:a?0:w/2),y=q[1]+b*d-(b<0?h:b?0:h/2);
+  const opt=[0,4].flatMap(e=>[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1]].map(v=>[...v,e,0])).concat([-14,14].flatMap(v=>[[0,-1,0,v],[0,1,0,v]])).map(([a,b,e,v],k)=>{const d=(a&&b?6:9)+e,x=q[0]+a*d-(a<0?w:a?0:w/2)+v,y=q[1]+b*d-(b<0?h:b?0:h/2);
    const buiten=Math.max(0,4-x)+Math.max(0,x+w-356)+Math.max(0,4-y)+Math.max(0,y+h-396);
-   return{x,y,w,h,a,kost:k*.4+buiten*40+punt.reduce((n,[u,v,m])=>n+(u>x-m&&u<x+w+m&&v>y-m&&v<y+h+m?(m===4?8:30):0),0)}});
+   return{x,y,w,h,a,kost:k*.4+buiten*40+punt.reduce((n,[u,v,m])=>n+(u>x-m&&u<x+w+m&&v>y-m&&v<y+h+m?(m===4?20:40):0),0)}});
   return{r,g,i,opt,kies:0}}));
  const raak=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)+3)*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)+1);
  /* veel verschillende beginstanden proberen en de beste houden */
  let best=1e9,keus,zaad=7;const kans=()=>(zaad=zaad*16807%2147483647)/2147483647;
- for(let p=0;p<40;p++){for(const t of alle)t.kies=p?kans()*8|0:0;
+ for(let p=0;p<40;p++){for(const t of alle)t.kies=p?kans()*20|0:0;
   for(let n=0;n<6;n++)for(const t of alle){let m=1e9;t.opt.forEach((o,k)=>{const c=o.kost+alle.reduce((z,u)=>z+(u===t?0:raak(o,u.opt[u.kies])),0);if(c<m){m=c;t.kies=k}})}
   const som=alle.reduce((z,t,a)=>z+t.opt[t.kies].kost+alle.reduce((y,u,b)=>y+(b>a?raak(t.opt[t.kies],u.opt[u.kies]):0),0),0);if(som<best){best=som;keus=alle.map(t=>t.kies)}}
  alle.forEach((t,i)=>{t.kies=keus[i]});
  return alle.map(t=>({...t.opt[t.kies],r:t.r,g:t.g,i:t.i,H}))}
-const onthoud={};const plekken=(z,net)=>{const k=z+'|'+(document.fonts?.check('700 11px Archivo')?1:0);return(onthoud[k]??=namen(net)).map(t=>({...t,g:net.find(g=>g.l===t.g.l)}))};
+const onthoud={};const plekken=(z,net)=>{const k=z+'|'+(document.fonts?.check('600 9.5px Archivo')?1:0);return(onthoud[k]??=namen(net)).map(t=>({...t,g:net.find(g=>g.l===t.g.l)}))};
 function map(z,act){const n=net(),nx=nextStop(),fx=z%2,fy=z%3===2,sp=([x,y])=>[fx?360-x:x,fy?404-y:y];
  const lijnen=ZONES[z].l.map((l,j)=>({l,on:n.on.includes(l.id),b:sp(NET[j].b),p:NET[j].p.map(sp),s:NET[j].s.map(sp)})),orde=[...lijnen].sort((a,b)=>a.on-b.on),k=g=>g.on?g.l.c:'var(--grijs)';
  return `<svg class="map" viewBox="0 0 360 404" aria-hidden="true">${plattegrond(S.lang)}
  ${orde.map(g=>`<g data-a="${act}" data-v="${g.l.id}"><path class="rand" d="${bocht(g.p)}"/><path class="l" d="${bocht(g.p)}" stroke="${k(g)}"/></g>`).join('')}
- ${orde.map(g=>g.s.map(([x,y],i)=>`${nx&&nx.l===g.l&&nx.i===i?`<circle cx="${x}" cy="${y}" r="11" fill="${g.l.c}" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="5" fill="${stDone(g.l,i)?'var(--ink)':'var(--bg)'}" stroke="${k(g)}" stroke-width="2.6"/>`).join('')
+ ${orde.map(g=>g.s.map(([x,y],i)=>`${nx&&nx.l===g.l&&nx.i===i?`<circle cx="${x}" cy="${y}" r="11" fill="${g.l.c}" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="4.4" fill="${stDone(g.l,i)?'var(--ink)':'var(--bg)'}" stroke="${k(g)}" stroke-width="2.4"/>`).join('')
   +`<g data-a="${act}" data-v="${g.l.id}"><rect x="${g.b[0]-17}" y="${g.b[1]-11}" width="34" height="22" rx="6" fill="${k(g)}"/><text x="${g.b[0]}" y="${g.b[1]+4.5}" text-anchor="middle" style="fill:${g.on?g.l.ci:'var(--bg)'};font-weight:800;font-size:12.5px">${no(g.l)}</text></g>`).join('')}
- ${plekken(z,lijnen).map(t=>t.r.map((r,q)=>`<text class="n${t.g.on?'':' uit'}" x="${t.a>0?t.x:t.a<0?t.x+t.w:t.x+t.w/2}" y="${(t.y+9.8+q*t.H).toFixed(1)}" text-anchor="${t.a>0?'start':t.a<0?'end':'middle'}">${r}</text>`).join('')).join('')}</svg>
+ ${plekken(z,lijnen).map(t=>t.r.map((r,q)=>`<text class="n${t.g.on?'':' uit'}" x="${t.a>0?t.x:t.a<0?t.x+t.w:t.x+t.w/2}" y="${(t.y+8.7+q*t.H).toFixed(1)}" text-anchor="${t.a>0?'start':t.a<0?'end':'middle'}">${r}</text>`).join('')).join('')}</svg>
  <div class="leg">${lijnen.map(g=>`<button data-a="${act}" data-v="${g.l.id}" class="${g.on?'':'uit'}" style="${col(g.l)}">${bul(g.l)}<span>${g.l.t}${g.on?'':'<small>Niet gekozen</small>'}</span></button>`).join('')}</div>`}
 const kaarten=act=>ZONES.map((z,i)=>z.l.some(l=>net().on.includes(l.id))?`<section class="zk"><h2>${z.t}</h2>${map(i,act)}</section>`:'').join('');
 
