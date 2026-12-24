@@ -209,7 +209,7 @@ end:()=>{const f=full(R.l),more=f&&R.k<RIDES-1,s=streak(),rev=R.l.rev;return `<d
 /* ---------- Oefeningen: kiezen, bouwen of typen; h = op gehoor ---------- */
 const toks=s=>s.replace(/[.,!?¿¡]/g,'').split(/\s+/).filter(Boolean);
 const chars=()=>`<div class="row">${[...L().ch].map(c=>`<button class="chr" data-a="chr" data-v="${c}">${c}</button>`).join('')}</div>`;
-const field=`<textarea id="ans" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Jouw antwoord"></textarea>`;
+const field=`<textarea id="ans" rows="2" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Jouw antwoord"></textarea>`;
 const hear=t=>S.pref.sound?`<div class="row"><button class="btn alt" data-a="say" data-v="${esc(t)}">Luister</button><button class="btn alt" data-a="slow" data-v="${esc(t)}">Langzaam</button></div>`:'';
 const ask=(e,t,h)=>e.h?`<p class="mut">${h}</p><h2>Wat hoor je?</h2>${hear(e.it.a[0])}<button class="lnk" data-a="deaf">Ik kan nu niet luisteren</button>`:`<p class="mut">${t}</p><h2>${esc(e.it.nl)}</h2>`;
 const opts=b=>`<div class="row">${b.map(w=>`<button class="tile" aria-pressed="false" lang="${S.lang}" data-a="opt" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
@@ -262,10 +262,11 @@ function check(weet){const e=R.q[R.i],right=e.it.a.map(plain);
   if(z){ok=true;note='Leer het lidwoord erbij: '+z}else if(h){ok=true;note='Let op de accenten: '+h}else if(t){ok=true;note='Kleine typfout. Juist is: '+t}}
  vast();const n=net(),k=e.it.k;R.seen.add(k);
  if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}
- $$('.ex button:not([data-a=say]):not([data-a=slow]),.ex textarea').forEach(b=>b.disabled=true);
+ $$('.ex button:not([data-a=say]):not([data-a=slow])').forEach(b=>b.disabled=true);
+ const veld=$('#ans'),tikt=veld&&document.activeElement===veld;if(veld){veld.enterKeyHint='next';if(!tikt)veld.disabled=true}
  const full=plain(e.it.a[0]),f=$('#fb');f.className='fb '+(ok?'ok':'bad');
  f.innerHTML=`<div class="in"><div class="msg" role="status"><h3>${ok?'Goed!':'Nog niet goed'}</h3><p>${esc(ok?note||full:'Juist is: '+full)}</p>${e.h?`<p>${esc(e.it.nl)}</p>`:''}${ok?'':'<p class="mut">Deze komt straks nog een keer terug.</p>'}${SERVER?'<button class="lnk" data-a="fout">Klopt dit niet?</button>':''}</div><button class="btn" id="main" data-a="nxt">Verder</button></div>`;
- $('#main').focus();if(!e.h||!ok)speak(full)}
+ if(!tikt)$('#main').focus();if(!e.h||!ok)speak(full)}
 /* koppelen: tik links en rechts aan; een foute keuze telt niet mee */
 function paar(v,b){const e=R.q[R.i],aan=z=>$(`.paren [data-z=${z}][aria-pressed=true]`);vast();
  $$(`.paren [data-z=${b.dataset.z}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.z==='v')speak(b.textContent);
@@ -404,7 +405,16 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&!b
 app.addEventListener('toggle',ev=>{const z=ev.target.dataset?.z;if(z!=null)ev.target.open?openZ.add(+z):openZ.delete(+z)},true);
 app.addEventListener('change',ev=>{if(ev.target.id==='mt')meldTijd(ev.target.value);if(ev.target.id==='kopief'&&ev.target.files[0])herstel(ev.target.files[0])});
 app.addEventListener('input',ev=>{const t=ev.target;if(t.id==='nm'){S.name=t.value;save()}if(t.id==='ans')$('#main').disabled=!t.value.trim();if(t.id==='wq'){wq=t.value;$('#wl').innerHTML=wordRows()}});
-app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
+/* Enter is in de les de hoofdknop: eerst Controleer, bij de volgende druk Verder. Wie met Tab naar een andere knop gaat, bedient met Enter die knop. */
+let tab=false;
+addEventListener('pointerdown',()=>tab=false,true);
+addEventListener('keydown',ev=>{if(ev.key==='Tab')tab=true;
+ if(ev.key!=='Enter'||ev.isComposing||!['les','end','vertrek'].includes(S.view)||$('dialog[open]'))return;
+ const b=S.view==='les'?$('#main'):$(S.view==='end'?'.end .btn':'.vertrek'),t=ev.target.closest?.('button');
+ if(tab&&t&&t!==b&&t.getAttribute('aria-pressed')!=='true')return;
+ ev.preventDefault();if(b&&!b.disabled&&!ev.repeat)b.click()});
+/* na het controleren blijft het toetsenbord open, maar het antwoord staat vast */
+app.addEventListener('beforeinput',ev=>{if(ev.target.id==='ans'&&$('#main')?.dataset.a==='nxt')ev.preventDefault()});
 try{speechSynthesis.getVoices()}catch(e){}
 /* #welkom toont het welkomstscherm ook aan wie al begonnen is */
 const hash=()=>{if(location.hash==='#welkom')S.view='welkom'};
