@@ -208,7 +208,9 @@ input,textarea{font:600 18px/1.4 Archivo,Arial,sans-serif;color:var(--ink);backg
 .re input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--ink);flex:none}.re .name{margin:14px 0 0}.re .row{margin-top:16px}.re [role=alert]{color:var(--bad);font-weight:700;margin-top:8px}.re .hp{position:absolute;left:-9999px;width:1px}
 
 /* eigen volgorde */
-.vk{display:block;margin:-8px 0 4px;font-size:15px}
+.acties{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.acties button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:6px 10px;border-radius:10px;border:2px solid var(--ink);font-weight:750;font-size:15px;line-height:1.2}
+.acties svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .volg{list-style:none;margin:18px 0 14px;padding:0}.volg li{display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 0;border-bottom:1px solid var(--rule);background:var(--bg);position:relative}
 .volg li>div{flex:1}.volg b{display:block;line-height:1.25;font-weight:750}.volg small{color:var(--mut);font-size:14px}.volg .bul{min-width:44px}
 .volg svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
