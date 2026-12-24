@@ -1,5 +1,5 @@
 /* adres van de server voor herinneringen en reacties, zonder / aan het eind; leeg = beide staan uit */
-const SERVER='';
+const SERVER='https://linea.bloksma-iwan.workers.dev';
 /* Talen, zones, lijnen en korte voorbeeldlessen. De volledige lessen staan per taal in een eigen bestand (it.js). */
 const LES={};
 const D='#262c34',W='#fff';
