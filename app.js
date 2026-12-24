@@ -130,7 +130,7 @@ const many=(n,a,b)=>`${n} ${n===1?a:b}`;
 const opt=(k,v,t,d,on)=>`<button data-a="pref" data-v="${k}:${v}" aria-pressed="${on}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`;
 const prefs=()=>{const p=S.pref;return `<div style="${colT()}">
  <section class="q"><h2>Wat wil je leren?</h2><p class="mut">Dit geldt voor nieuwe ritten.</p><div class="ch">${opt('what','beide','Woorden en zinnen','5 woorden en 2 zinnen per rit',p.what==='beide')}${opt('what','woorden','Alleen woorden','5 woorden per rit',p.what==='woorden')}${opt('what','zinnen','Alleen zinnen','2 zinnen per rit, met meer oefening',p.what==='zinnen')}</div></section>
- <section class="q"><h2>Hoe oefen je graag?</h2><p class="mut">Kies er één of meer.</p><div class="ch m">${opt('how','typen','Typen','Je schrijft het antwoord zelf',p.how.includes('typen'))}${opt('how','bouwen','Bouwen','Je legt letters of woorden in de juiste volgorde',p.how.includes('bouwen'))}${opt('how','kiezen','Kiezen','Je kiest uit een paar antwoorden',p.how.includes('kiezen'))}</div></section>
+ <section class="q"><h2>Hoe oefen je graag?</h2><p class="mut">Kies er één of meer.</p><div class="ch m">${opt('how','typen','Typen','Je schrijft het antwoord zelf, dit oefen je dan het meest',p.how.includes('typen'))}${opt('how','bouwen','Bouwen','Je legt letters of woorden in de juiste volgorde',p.how.includes('bouwen'))}${opt('how','kiezen','Kiezen','Je kiest uit een paar antwoorden',p.how.includes('kiezen'))}</div></section>
  <section class="q"><h2>Wil je geluid?</h2><p class="mut">${p.sound&&noVoice()?`Dit apparaat heeft geen ${L().nl}e stem. Daarom krijg je nu geen luisteroefeningen.`:'Je lessen passen zich hierop aan.'}</p><div class="ch">${opt('sound','1','Met geluid','Je hoort de uitspraak en krijgt luisteroefeningen',p.sound)}${opt('sound','0','Zonder geluid','Alles gaat met lezen en schrijven, ook in de trein',!p.sound)}</div></section></div>`};
 
 /* ---------- Schermen ---------- */
@@ -202,7 +202,7 @@ set:()=>top('Instellingen')+`<div class="in page nar">${prefs()}<section class="
  ${los()?'':`<section class="q"><h2>Linea op je beginscherm</h2><p class="mut">Open Linea als een gewone app, ook zonder internet.</p><button class="btn alt" data-a="go" data-v="thuis">Bekijk de uitleg</button></section>`}</div>`+nav(),
 les:()=>{const l=R.l,e=R.q[R.i],pc=Math.round(100*R.i/R.q.length);
  return `<div class="les" style="${col(l)}"><div class="in ltop"><button class="x" data-a="go" data-v="${R.from}" aria-label="Les stoppen">×</button><div class="trk"><i style="width:${pc}%"></i><b style="left:${pc}%">${train(l,0,0)}</b></div></div><div class="ex"><div class="in">${e.k==='intro'?intro(e):E[e.k](e)}</div></div>
- <div class="fb" id="fb"><div class="in"><button class="btn" id="main" data-a="${e.k==='intro'?'nxt':'chk'}" ${e.k==='intro'?'':'disabled'}>${e.k==='intro'?'Verder':'Controleer'}</button></div></div></div>`},
+ <div class="fb" id="fb"><div class="in">${['intro','paren'].includes(e.k)?'':'<button class="lnk" data-a="weet">Weet ik niet</button>'}<button class="btn" id="main" data-a="${['intro','paren'].includes(e.k)?'nxt':'chk'}" ${e.k==='intro'?'':'disabled'}>${['intro','paren'].includes(e.k)?'Verder':'Controleer'}</button></div></div></div>`},
 vertrek:()=>`<button class="wel vertrek" data-a="gaan" style="${col(R.l)}"><span class="in kop">${bul(R.l)}<b>${R.l.t}</b></span>${grote([R.l.c])}<span class="in"><small>Volgend station</small><strong>${R.l.s[R.st]}</strong><span class="p">Een station bestaat uit ${RIDES} korte ritten.</span></span></button>`,
 end:()=>{const f=full(R.l),more=f&&R.k<RIDES-1,s=streak(),rev=R.l.rev;return `<div class="wel on" style="${col(R.l)}"><div class="in kop">${rev?'<b>Herhalen</b>':`${bul(R.l)}<b>${R.l.s[R.st]}</b>`}</div>${grote([R.l.c])}<div class="in"><h1 lang="${S.lang}">${L().done}</h1><p>${rev?`Je hebt ${many(R.n,'kaart','kaarten')} herhaald.`:more?`Rit ${R.k+1} van ${RIDES} gehaald.`:`Station gehaald.`} ${R.bad.size?`${many(R.bad.size,'woord of zin komt','woorden en zinnen komen')} morgen nog eens terug.`:'Alles in één keer goed.'}${S.pref.streak&&s>1?` Je reeks staat op ${s} oefendagen.`:''}</p><div class="row end">${more?`<button class="btn" data-a="les" data-v="${R.l.id}:${R.st}:${R.k+1}">Volgende rit</button>`:''}<button class="btn ${more?'alt':''}" data-a="go" data-v="${R.from}">Klaar</button></div></div></div>`}};
 
@@ -217,6 +217,7 @@ const intro=e=>`<p class="mut">${e.it.w?'Nieuw woord':'Nieuwe zin'}</p><div clas
 const E={
 kiezen:e=>ask(e,`Kies het juiste antwoord in het ${L().nl}`,'Luister en kies')+opts(e.b),
 bouwen:e=>ask(e,`${e.let?'Leg de letters goed':'Bouw de zin'} in het ${L().nl}`,e.let?'Luister en leg de letters goed':'Luister en bouw de zin')+`<div class="row line ${e.let?'let':''}" id="ln"></div><div class="row ${e.let?'let':''}" id="bk">${e.b.map((w,i)=>`<button class="tile" lang="${S.lang}" data-a="tile" data-v="${i}">${esc(w)}</button>`).join('')}</div>`,
+paren:e=>`<p class="mut">Koppelen</p><h2>Tik de paren aan</h2><div class="paren">${e.l.map((x,i)=>[[x,plain(x.a[0]),'v',S.lang],[e.r[i],e.r[i].nl,'n','nl']].map(([y,t,z,g])=>`<button class="tile" aria-pressed="false" lang="${g}" data-a="paar" data-z="${z}" data-v="${esc(y.k)}">${esc(t)}</button>`).join('')).join('')}</div>`,
 typen:e=>ask(e,`Typ in het ${L().nl}`,'Luister en typ')+field+chars()};
 let R=null;
 /* maakt een oefening; pool = andere kaarten voor de foute antwoorden */
@@ -227,34 +228,50 @@ function mk(it,k,pool,h){const e={k,it,h};
   if(t.length<2||it.w&&t.length<4){e.let=1;e.b=mix([...a.replace(/[\s.,!?¿¡-]/g,'')])}
   else{const h=new Set(t.map(w=>w.toLowerCase()));e.b=mix([...t,...others.filter(y=>!y.w).flatMap(y=>toks(plain(y.a[0]))).filter(w=>!h.has(w.toLowerCase())&&h.add(w.toLowerCase())).slice(0,3)])}}
  return e}
+const paren=l=>({k:'paren',it:l[0],l,r:mix(l)});
 const hows=()=>['kiezen','bouwen','typen'].filter(h=>S.pref.how.includes(h));
 function begin(o){R={i:0,ch:[],bad:new Set(),seen:new Set(),from:S.view==='end'?R.from:S.view==='map'||S.view==='words'?S.view:'home',...o};const eerst=!o.l.rev&&!o.l.s.some((_,i)=>rides(o.l,i))&&!net().gezien?.includes(o.l.id)&&!matchMedia('(prefers-reduced-motion:reduce)').matches;S.view=eerst?'vertrek':'les';draw();scrollTo(0,0);if(eerst){(net().gezien??=[]).push(o.l.id);save();const r=R;setTimeout(()=>{if(R===r&&S.view==='vertrek')A.gaan()},2600)}}
 function start(v){const [id,si,kk]=v.split(':'),l=LINES.find(x=>x.id===id),st=+si,k=kk?+kk:rides(l,st)%RIDES,its=lesson(l,st,k),q=[],hs=hows(),snd=canHear();
  const pool=full(l)?full(l)[st].map(x=>item(x[1],x[0],x[2])):its,only=full(l)&&S.pref.what==='zinnen';
- /* eerst elk nieuw item met de makkelijkste vorm, daarna alles door elkaar met de moeilijkste; met geluid is een deel op gehoor */
- its.forEach(it=>{q.push({k:'intro',it});(only?hs:hs.slice(0,1)).forEach(h=>q.push(mk(it,h,pool)))});
- mix(its).forEach((it,i)=>q.push(mk(it,hs.at(i%3===2?Math.max(-hs.length,-2):-1),pool,snd&&i%2===1)));
+ /* opbouw: een nieuw item, het vorige meteen oefenen, dan koppelen, dan alles nog eens met de zwaarste vorm; bij typen typ je alles dus minstens twee keer */
+ const zwaar=hs.at(-1),ws=its.filter(x=>x.w),zs=its.filter(x=>!x.w),orde=ws.length===5&&zs.length===2?[...ws.slice(0,3),zs[0],...ws.slice(3),zs[1]]:its;
+ const eerst=it=>(only?hs:[!it.w&&hs.includes('bouwen')?'bouwen':zwaar]).forEach(h=>q.push(mk(it,h,pool)));
+ orde.forEach((it,i)=>{q.push({k:'intro',it});if(i)eerst(orde[i-1])});eerst(orde.at(-1));
+ if(hs.includes('kiezen')&&ws.length>3)q.push(paren(ws));
+ else if(zwaar==='typen'&&hs.includes('bouwen'))mix(ws).slice(0,2).forEach(it=>q.push(mk(it,'bouwen',pool)));
+ /* de zinnen komen twee keer in de laatste ronde, samen met die van de vorige rit */
+ const oud=k&&full(l)&&S.pref.what!=='woorden'?full(l)[st].slice(18+k*2,20+k*2).map(x=>item(x[1],x[0],x[2])).filter(x=>net().srs[x.k]):[];
+ const r1=mix(its),r2=mix([...zs,...oud]);if(r2.length>1&&r2[0].k===r1.at(-1).k)r2.push(r2.shift());
+ [...r1,...r2].forEach((it,i)=>q.push(mk(it,zwaar,pool,snd&&i%3===1)));
  begin({l,st,k,q})}
 function review(){const d=due(),w=(d.length?d:known()).sort((a,b)=>a.b-b.b||(a.d<b.d?-1:1)).slice(0,10),hs=hows(),snd=canHear(),pool=[...dict().values()];if(!w.length)return;
- begin({l:{rev:1,c:L().c,ci:L().ci},st:0,k:0,n:w.length,q:mix(w).map((x,i)=>mk(x.t,x.b<2?hs[0]:hs.at(i%3===2?0:-1),pool,snd&&i%3===1))})}
+ const q=mix(w).map((x,i)=>mk(x.t,hs.at(i%4===3?0:-1),pool,snd&&i%3===1)),ws=w.map(x=>x.t).filter(x=>x.w);
+ if(hs.includes('kiezen')&&ws.length>3)q.splice(4,0,paren(mix(ws).slice(0,5)));
+ begin({l:{rev:1,c:L().c,ci:L().ci},st:0,k:0,n:w.length,q})}
 
 const LIDW={it:/^(il|lo|la|i|gli|le|un|uno|una) |^(l|un)'/,es:/^(el|la|los|las|un|una|unos|unas) /,fr:/^(le|la|les|un|une|des) |^l'/,de:/^(der|die|das|ein|eine) /};
 const norm=s=>s.toLowerCase().replace(/[’`´]/g,"'").replace(/[.,!?¿¡;:-]/g,' ').replace(/\s+/g,' ').trim();
 const bare=s=>norm(s).replace(/ß/g,'ss').replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
-function check(){const e=R.q[R.i],right=e.it.a.map(plain);
+function check(weet){const e=R.q[R.i],right=e.it.a.map(plain);
  const x=e.k==='bouwen'?R.ch.map(i=>e.b[i]).join(e.let?'':' '):e.k==='kiezen'?R.opt:$('#ans').value;
- if(!x||!norm(x))return;
+ if(!weet&&(!x||!norm(x)))return;
  const sq=s=>e.let?norm(s).replace(/ /g,''):norm(s);
- let ok=right.some(a=>sq(a)===sq(x)),note='';
- if(!ok&&e.k==='typen'){const art=s=>norm(s).replace(LIDW[S.lang],''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
+ let ok=!weet&&right.some(a=>sq(a)===sq(x)),note='';
+ if(!ok&&!weet&&e.k==='typen'){const art=s=>norm(s).replace(LIDW[S.lang],''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
   if(z){ok=true;note='Leer het lidwoord erbij: '+z}else if(h){ok=true;note='Let op de accenten: '+h}else if(t){ok=true;note='Kleine typfout. Juist is: '+t}}
  vast();const n=net(),k=e.it.k;R.seen.add(k);
  if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}
  $$('.ex button:not([data-a=say]):not([data-a=slow]),.ex textarea').forEach(b=>b.disabled=true);
  const full=plain(e.it.a[0]),f=$('#fb');f.className='fb '+(ok?'ok':'bad');
- f.innerHTML=`<div class="in"><div class="msg" role="status"><h3>${ok?'Goed!':'Nog niet goed'}</h3><p>${esc(ok?note||full:'Juist is: '+full)}</p>${e.h?`<p>${esc(e.it.nl)}</p>`:''}${SERVER?'<button class="lnk" data-a="fout">Klopt dit niet?</button>':''}</div><button class="btn" id="main" data-a="nxt">Verder</button></div>`;
+ f.innerHTML=`<div class="in"><div class="msg" role="status"><h3>${ok?'Goed!':'Nog niet goed'}</h3><p>${esc(ok?note||full:'Juist is: '+full)}</p>${e.h?`<p>${esc(e.it.nl)}</p>`:''}${ok?'':'<p class="mut">Deze komt straks nog een keer terug.</p>'}${SERVER?'<button class="lnk" data-a="fout">Klopt dit niet?</button>':''}</div><button class="btn" id="main" data-a="nxt">Verder</button></div>`;
  $('#main').focus();if(!e.h||!ok)speak(full)}
+/* koppelen: tik links en rechts aan; een foute keuze telt niet mee */
+function paar(v,b){const e=R.q[R.i],aan=z=>$(`.paren [data-z=${z}][aria-pressed=true]`);vast();
+ $$(`.paren [data-z=${b.dataset.z}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.z==='v')speak(b.textContent);
+ const l=aan('v'),n=aan('n');if(!l||!n)return;const goed=l.dataset.v===n.dataset.v;
+ for(const x of [l,n]){x.setAttribute('aria-pressed','false');x.classList.remove('mis');if(goed){x.disabled=true;x.classList.add('klaar')}else{void x.offsetWidth;x.classList.add('mis')}}
+ if(goed&&!$('.paren .tile:not(:disabled)')){$('#main').disabled=false;$('#main').focus()}}
 function next(){R.i++;R.ch=[];R.opt=null;
  if(R.i>=R.q.length){const n=net();
   for(const k of R.seen)if(!R.bad.has(k)){const o=n.srs[k];if(!o||o.d<=day()||!R.l.rev){const b=!o?1:o.d<=day()?Math.min(6,o.b+1):o.b;n.srs[k]={b,d:o&&o.d>day()?o.d:day([1,2,4,8,16,32][b-1])}}}
@@ -378,7 +395,7 @@ const A={
  toest:v=>keep(()=>{toest=v},`.seg [data-v="${v}"]`),
  wf:v=>keep(()=>{wf=wf===+v?-1:+v},`.lv [data-v="${v}"]`),
  gaan:()=>{S.view='les';draw()},
- les:start,rev:review,nxt:next,chk:check,say:t=>speak(t),slow:t=>speak(t,1),
+ les:start,rev:review,nxt:next,chk:()=>check(),weet:()=>check(1),paar,say:t=>speak(t),slow:t=>speak(t,1),
  deaf:()=>{R.q.slice(R.i).forEach(e=>e.h=false);R.ch=[];R.opt=null;hush();draw()},
  tile:v=>{const e=R.q[R.i];vast();R.ch.push(+v);tiles();if(!e.let&&!e.h)speak(e.b[v])},untile:v=>{R.ch=R.ch.filter(i=>i!==+v);tiles()},
  opt:(v,b)=>{R.opt=v;$$('.ex .tile').forEach(t=>t.setAttribute('aria-pressed',t===b));$('#main').disabled=false},
