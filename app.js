@@ -61,24 +61,43 @@ const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
 function speak(t,slow){if(!S.pref.sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(plain(t));u.lang=L().code;const v=voice();if(v)u.voice=v;u.rate=slow?.6:.92;speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- Kaart ---------- */
-/* Elke zone heeft een overstapstation waar de vier lijnen naast elkaar doorheen rijden; aan de eindpunten stap je over naar de volgende zone. */
-const bocht=(p,r=9)=>p.reduce((d,b,i)=>{const a=p[i-1],c=p[i+1];if(!a)return 'M'+b;if(!c)return d+'L'+b;
+/* Per zone een eigen kaart met vier lange lijnen. Eén tekening, per zone gespiegeld, zodat ze niet hetzelfde zijn.
+   b = lijnnummer, p = bochten, s = de vijf stations */
+const NET=[
+ {b:[28,66],p:[[28,66],[56,66],[190,200],[270,200],[338,132]],s:[[78,88],[122,132],[212,200],[290,180],[338,132]]},
+ {b:[310,24],p:[[310,24],[310,50],[120,240],[120,380]],s:[[294,66],[263,97],[198,162],[120,256],[120,380]]},
+ {b:[160,24],p:[[160,24],[160,80],[250,170],[250,380]],s:[[160,62],[183,103],[250,236],[250,280],[250,380]]},
+ {b:[24,300],p:[[24,300],[170,300],[190,320],[338,320]],s:[[68,300],[158,300],[204,320],[290,320],[338,320]]}];
+const bocht=(p,r=16)=>p.reduce((d,b,i)=>{const a=p[i-1],c=p[i+1];if(!a)return 'M'+b;if(!c)return d+'L'+b;
  const naar=q=>{const x=q[0]-b[0],y=q[1]-b[1],l=Math.hypot(x,y),t=Math.min(r,l/2)/l;return[b[0]+x*t,b[1]+y*t].map(v=>v.toFixed(1))};return d+`L${naar(a)}Q${b} ${naar(c)}`},'');
-function lijn(z,j){const H=160,T=z*H+14,m=[176,192,166,188,178][z],links=j<2,op=j%2,s=links?1:-1,X=v=>links?v:360-v,
- x=m+[4,-12,-4,12][links?op:2+op],y=T+(op?98:34),hub=T+66,uit=op?T-8:T+138,eind=[292,268,300,276,290][z-op]||286,
- ex=links?eind:360-eind,schuin=Math.abs(x-X(140)),in1=y+(op?-schuin:schuin);
- const p=[[X(20),y],[X(140),y],[x,in1],[x,uit+(op?14:-14)],[x+s*14,uit],[ex,uit]];
- return{p,y,links,op,st:[[X(54),y],[X(112),y],[x,hub],[x+s*42,uit],[ex,uit]],hub:[m,hub],eind:[ex,uit]}}
-function map(act){const n=net(),nx=nextStop(),alle=LINES.map((l,i)=>({l,i,on:n.on.includes(l.id),g:lijn(l.z,i%4)})).sort((a,b)=>a.on-b.on);
- const over=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
- const naam=({l,i,on,g})=>{const x=g.links?12:348;return `<g class="${on?'':'off'}" data-a="${act}" data-v="${l.id}" role="button" tabindex="0" aria-label="${no(l)}, ${l.t}${on?'':', niet gekozen'}"><rect x="${g.links?0:200}" y="${g.y-(g.op?16:32)}" width="160" height="48" fill="transparent"/><rect x="${g.links?8:318}" y="${g.y-11}" width="34" height="22" rx="6" fill="${on?l.c:'var(--grijs)'}"/><text x="${g.links?25:335}" y="${g.y+4.5}" text-anchor="middle" style="fill:${on?l.ci:'var(--ink)'};font-weight:800;font-size:12.5px;stroke:none">${no(l)}</text>
-  <text class="n" x="${x}" y="${g.y+(g.op?26:-17)}" text-anchor="${g.links?'start':'end'}">${l.t}</text></g>`};
- return `<svg class="map" viewBox="0 -20 360 850" role="group" aria-label="Metrokaart van ${L().city}">${plattegrond(S.lang)}
- ${alle.map(({l,on,g})=>`<path class="rand" d="${bocht(g.p)}"/><path class="l${on?'':' uit'}" d="${bocht(g.p)}" stroke="${on?l.c:'var(--grijs)'}"/>`).join('')}
- ${ZONES.map((_,z)=>{const h=lijn(z,0).hub;return over(h[0],h[1],40,16)}).join('')}
- ${[0,1,2,3].flatMap(z=>[0,2].map(j=>{const e=lijn(z,j).eind;return over(e[0],e[1]+7,16,30)})).join('')}
- ${alle.map(({l,on,g})=>g.st.map(([x,y],i)=>i===2&&!on?'':`${nx&&nx.l===l&&nx.i===i?`<circle cx="${x}" cy="${y}" r="10" fill="${l.c}" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="${i===2?3.4:5}" fill="${stDone(l,i)?'var(--ink)':'var(--bg)'}" stroke="${on?l.c:'var(--grijs)'}" stroke-width="2.6"/>`).join('')).join('')}
- ${alle.map(naam).join('')}</svg>`}
+/* lange stationsnamen over twee regels */
+const breek=t=>{if(t.length<13||!t.includes(' '))return[t];const w=t.split(' ');let best=[t],m=99;for(let i=1;i<w.length;i++){const r=[w.slice(0,i).join(' '),w.slice(i).join(' ')],l=Math.max(...r.map(x=>x.length));if(l<m){m=l;best=r}}return best};
+const meet=(()=>{const c=document.createElement('canvas').getContext('2d');return t=>{c.font='700 11px Archivo,Arial,sans-serif';return c.measureText(t).width}})();
+/* zoekt voor elke naam de plek met de minste overlap met lijnen, stations en andere namen */
+function namen(net){const H=12.5,punt=net.flatMap(g=>{const o=[];g.p.forEach((a,i)=>{const b=g.p[i+1];if(b){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);for(let k=0;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,4])}});return[...o,...g.s.map(q=>[...q,6]),...[[-8,0],[8,0]].map(d=>[g.b[0]+d[0],g.b[1],11])]});
+ const alle=net.flatMap(g=>g.s.map((q,i)=>{const r=breek(g.l.s[i]),w=Math.max(...r.map(meet))+1,h=r.length*H;
+  const opt=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1]].map(([a,b],k)=>{const d=a&&b?7:10,x=q[0]+a*d-(a<0?w:a?0:w/2),y=q[1]+b*d-(b<0?h:b?0:h/2);
+   const buiten=Math.max(0,4-x)+Math.max(0,x+w-356)+Math.max(0,4-y)+Math.max(0,y+h-396);
+   return{x,y,w,h,a,kost:k*.4+buiten*40+punt.reduce((n,[u,v,m])=>n+(u>x-m&&u<x+w+m&&v>y-m&&v<y+h+m?(m===4?8:30):0),0)}});
+  return{r,g,i,opt,kies:0}}));
+ const raak=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)+3)*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)+1);
+ /* veel verschillende beginstanden proberen en de beste houden */
+ let best=1e9,keus,zaad=7;const kans=()=>(zaad=zaad*16807%2147483647)/2147483647;
+ for(let p=0;p<40;p++){for(const t of alle)t.kies=p?kans()*8|0:0;
+  for(let n=0;n<6;n++)for(const t of alle){let m=1e9;t.opt.forEach((o,k)=>{const c=o.kost+alle.reduce((z,u)=>z+(u===t?0:raak(o,u.opt[u.kies])),0);if(c<m){m=c;t.kies=k}})}
+  const som=alle.reduce((z,t,a)=>z+t.opt[t.kies].kost+alle.reduce((y,u,b)=>y+(b>a?raak(t.opt[t.kies],u.opt[u.kies]):0),0),0);if(som<best){best=som;keus=alle.map(t=>t.kies)}}
+ alle.forEach((t,i)=>{t.kies=keus[i]});
+ return alle.map(t=>({...t.opt[t.kies],r:t.r,g:t.g,i:t.i,H}))}
+const onthoud={};const plekken=(z,net)=>{const k=z+'|'+(document.fonts?.check('700 11px Archivo')?1:0);return(onthoud[k]??=namen(net)).map(t=>({...t,g:net.find(g=>g.l===t.g.l)}))};
+function map(z,act){const n=net(),nx=nextStop(),fx=z%2,fy=z%3===2,sp=([x,y])=>[fx?360-x:x,fy?404-y:y];
+ const lijnen=ZONES[z].l.map((l,j)=>({l,on:n.on.includes(l.id),b:sp(NET[j].b),p:NET[j].p.map(sp),s:NET[j].s.map(sp)})),orde=[...lijnen].sort((a,b)=>a.on-b.on),k=g=>g.on?g.l.c:'var(--grijs)';
+ return `<svg class="map" viewBox="0 0 360 404" aria-hidden="true">${plattegrond(S.lang)}
+ ${orde.map(g=>`<g data-a="${act}" data-v="${g.l.id}"><path class="rand" d="${bocht(g.p)}"/><path class="l" d="${bocht(g.p)}" stroke="${k(g)}"/></g>`).join('')}
+ ${orde.map(g=>g.s.map(([x,y],i)=>`${nx&&nx.l===g.l&&nx.i===i?`<circle cx="${x}" cy="${y}" r="11" fill="${g.l.c}" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="5" fill="${stDone(g.l,i)?'var(--ink)':'var(--bg)'}" stroke="${k(g)}" stroke-width="2.6"/>`).join('')
+  +`<g data-a="${act}" data-v="${g.l.id}"><rect x="${g.b[0]-17}" y="${g.b[1]-11}" width="34" height="22" rx="6" fill="${k(g)}"/><text x="${g.b[0]}" y="${g.b[1]+4.5}" text-anchor="middle" style="fill:${g.on?g.l.ci:'var(--bg)'};font-weight:800;font-size:12.5px">${no(g.l)}</text></g>`).join('')}
+ ${plekken(z,lijnen).map(t=>t.r.map((r,q)=>`<text class="n${t.g.on?'':' uit'}" x="${t.a>0?t.x:t.a<0?t.x+t.w:t.x+t.w/2}" y="${(t.y+9.8+q*t.H).toFixed(1)}" text-anchor="${t.a>0?'start':t.a<0?'end':'middle'}">${r}</text>`).join('')).join('')}</svg>
+ <div class="leg">${lijnen.map(g=>`<button data-a="${act}" data-v="${g.l.id}" class="${g.on?'':'uit'}" style="${col(g.l)}">${bul(g.l)}<span>${g.l.t}${g.on?'':'<small>Niet gekozen</small>'}</span></button>`).join('')}</div>`}
+const kaarten=act=>ZONES.map((z,i)=>z.l.some(l=>net().on.includes(l.id))?`<section class="zk"><h2>${z.t}</h2>${map(i,act)}</section>`:'').join('');
 
 /* ---------- De metro: een kop met lijnnummer en een wagon per rit; gehaalde ritten kleuren in ---------- */
 function train(l,done,n=RIDES){const G=128,h=n*G,g='#39434f',
@@ -164,7 +183,7 @@ map:()=>{const x=nextStop(),on=onLines(),nu=on.filter(full),st=on.filter(l=>!ful
  ${st.length?`<section class="straks"><h2>Binnenkort</h2><p class="mut">Deze lijnen heb je gekozen. Ze gaan open zodra de lessen klaar zijn.</p>${st.map(l=>`<div id="s-${l.id}" style="${col(l)}">${bul(l)}<div><b>${l.t}</b><small>${l.d}</small></div></div>`).join('')}</section>`:''}`;
  return top('Mijn lijnen')+`<div class="in page nar" style="${colT()}"><div class="seg" role="group" aria-label="Weergave"><button data-a="wg" data-v="lijst" aria-pressed="${!kaart}">Lijst</button><button data-a="wg" data-v="kaart" aria-pressed="${kaart}">Kaart</button></div>
  <div class="acties">${on.length>1?'<button data-a="go" data-v="volg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg>Volgorde aanpassen</button>':''}<button data-a="go" data-v="lines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Lijnen kiezen</button></div>
- ${kaart?map('mapgo')+'<p class="mut" style="text-align:center;margin-top:14px">Tik op een lijn om hem te openen. Grijze lijnen heb je niet gekozen, donkere stations heb je gehaald.</p>':lijst()}</div>`+nav()},
+ ${kaart?kaarten('mapgo')+'<p class="mut">Donkere stations heb je gehaald. Zones waarin je nog geen lijn hebt gekozen, zie je hier niet.</p>':lijst()}</div>`+nav()},
 volg:()=>{const on=onLines(),pijl=(l,i,d)=>`<button class="pijl" data-a="schuif" data-v="${l.id}:${d}" aria-label="${l.t} ${d<0?'omhoog':'omlaag'}" ${on[i+d]?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6'}"/></svg></button>`;
  return top('Volgorde','<button data-a="go" data-v="map">Klaar</button>')+`<div class="in page nar"><p class="mut">De bovenste lijn komt het eerst. Bij Vandaag stap je steeds in op de eerste lijn die nog niet af is.</p>
  <ol class="volg">${on.map((l,i)=>`<li data-id="${l.id}"><span class="greep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>${bul(l)}<div><b>${l.t}</b>${full(l)?'':'<small>Binnenkort</small>'}</div>${pijl(l,i,-1)}${pijl(l,i,1)}</li>`).join('')}</ol>
@@ -356,7 +375,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&!b
 app.addEventListener('toggle',ev=>{const z=ev.target.dataset?.z;if(z!=null)ev.target.open?openZ.add(+z):openZ.delete(+z)},true);
 app.addEventListener('change',ev=>{if(ev.target.id==='mt')meldTijd(ev.target.value);if(ev.target.id==='kopief'&&ev.target.files[0])herstel(ev.target.files[0])});
 app.addEventListener('input',ev=>{const t=ev.target;if(t.id==='nm'){S.name=t.value;save()}if(t.id==='ans')$('#main').disabled=!t.value.trim();if(t.id==='wq'){wq=t.value;$('#wl').innerHTML=wordRows()}});
-app.addEventListener('keydown',ev=>{const mg=ev.target.closest('.map g[data-a]');if(mg&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();A[mg.dataset.a](mg.dataset.v,mg)}if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
+app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
 try{speechSynthesis.getVoices()}catch(e){}
 /* #welkom toont het welkomstscherm ook aan wie al begonnen is */
 const hash=()=>{if(location.hash==='#welkom')S.view='welkom'};
