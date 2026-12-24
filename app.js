@@ -224,7 +224,7 @@ function mk(it,k,pool,h){const e={k,it,h};
  const others=mix([...pool].filter(y=>y.k!==it.k&&y.nl!==it.nl)),a=plain(it.a[0]);
  if(k==='kiezen')e.b=mix([a,...[...new Set(others.filter(y=>y.w===it.w).map(y=>plain(y.a[0])))].filter(w=>!it.a.includes(w)).slice(0,it.w?3:2)]);
  if(k==='bouwen'){const t=toks(a);
-  if(t.length<2||it.w&&t.length<4){e.let=1;e.b=mix([...a.replace(/[\s.,!?¿¡]/g,'')])}
+  if(t.length<2||it.w&&t.length<4){e.let=1;e.b=mix([...a.replace(/[\s.,!?¿¡-]/g,'')])}
   else{const h=new Set(t.map(w=>w.toLowerCase()));e.b=mix([...t,...others.filter(y=>!y.w).flatMap(y=>toks(plain(y.a[0]))).filter(w=>!h.has(w.toLowerCase())&&h.add(w.toLowerCase())).slice(0,3)])}}
  return e}
 const hows=()=>['kiezen','bouwen','typen'].filter(h=>S.pref.how.includes(h));
@@ -238,7 +238,8 @@ function start(v){const [id,si,kk]=v.split(':'),l=LINES.find(x=>x.id===id),st=+s
 function review(){const d=due(),w=(d.length?d:known()).sort((a,b)=>a.b-b.b||(a.d<b.d?-1:1)).slice(0,10),hs=hows(),snd=canHear(),pool=[...dict().values()];if(!w.length)return;
  begin({l:{rev:1,c:L().c,ci:L().ci},st:0,k:0,n:w.length,q:mix(w).map((x,i)=>mk(x.t,x.b<2?hs[0]:hs.at(i%3===2?0:-1),pool,snd&&i%3===1))})}
 
-const norm=s=>s.toLowerCase().replace(/[’`´]/g,"'").replace(/[.,!?¿¡;:]/g,' ').replace(/\s+/g,' ').trim();
+const LIDW={it:/^(il|lo|la|i|gli|le|un|uno|una) |^(l|un)'/,es:/^(el|la|los|las|un|una|unos|unas) /,fr:/^(le|la|les|un|une|des) |^l'/,de:/^(der|die|das|ein|eine) /};
+const norm=s=>s.toLowerCase().replace(/[’`´]/g,"'").replace(/[.,!?¿¡;:-]/g,' ').replace(/\s+/g,' ').trim();
 const bare=s=>norm(s).replace(/ß/g,'ss').replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
 function check(){const e=R.q[R.i],right=e.it.a.map(plain);
@@ -246,7 +247,7 @@ function check(){const e=R.q[R.i],right=e.it.a.map(plain);
  if(!x||!norm(x))return;
  const sq=s=>e.let?norm(s).replace(/ /g,''):norm(s);
  let ok=right.some(a=>sq(a)===sq(x)),note='';
- if(!ok&&e.k==='typen'){const art=s=>norm(s).replace((S.lang==='es'?/^(el|la|los|las|un|una|unos|unas) /:/^(il|lo|la|i|gli|le|un|uno|una) |^(l|un)'/),''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
+ if(!ok&&e.k==='typen'){const art=s=>norm(s).replace(LIDW[S.lang],''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
   if(z){ok=true;note='Leer het lidwoord erbij: '+z}else if(h){ok=true;note='Let op de accenten: '+h}else if(t){ok=true;note='Kleine typfout. Juist is: '+t}}
  const n=net(),k=e.it.k;R.seen.add(k);
  if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}

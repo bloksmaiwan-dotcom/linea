@@ -1,6 +1,6 @@
 # Linea talenmetro
 
-Leer een taal zoals je de metro neemt: kies je metrolijnen, stap in en leer elke rit een paar woorden en zinnen. Nu met twintig lijnen Italiaans en twintig lijnen Spaans; Frans en Duits volgen.
+Leer een taal zoals je de metro neemt: kies je metrolijnen, stap in en leer elke rit een paar woorden en zinnen. Italiaans, Spaans, Frans en Duits, elk met twintig lijnen.
 
 De app is een gewone website. Voortgang staat alleen op het apparaat van de gebruiker, en na het eerste bezoek werkt alles ook zonder internet.
 
@@ -8,7 +8,7 @@ De app is een gewone website. Voortgang staat alleen op het apparaat van de gebr
 
 - `index.html`, `style.css`, `app.js`: de app
 - `data.js`: talen, zones en lijnen
-- `it.js` en `es.js`: de Italiaanse en Spaanse lessen, per station 20 woorden en 8 zinnen
+- `it.js`, `es.js`, `fr.js` en `de.js`: de lessen per taal, per station 20 woorden en 8 zinnen
 - `sw.js`: zorgt dat de app offline werkt
 - `fonts/`: het lettertype Archivo (SIL Open Font License, zie `fonts/LICENSE.txt`)
 

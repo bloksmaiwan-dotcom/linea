@@ -1,6 +1,6 @@
 /* adres van de server voor herinneringen en reacties, zonder / aan het eind; leeg = beide staan uit */
 const SERVER='https://linea.bloksma-iwan.workers.dev';
-/* Talen, zones, lijnen en korte voorbeeldlessen. De volledige lessen staan per taal in een eigen bestand (it.js, es.js). */
+/* Talen, zones, lijnen en korte voorbeeldlessen. De volledige lessen staan per taal in een eigen bestand (it.js, es.js, fr.js, de.js). */
 const LES={};
 const D='#262c34',W='#fff';
 const LANG={
@@ -43,4 +43,4 @@ const ZONES=[
 const COL=['#d86d67', '#5d9a70', '#b38437', '#6690c5', '#9682cb', '#c37d4d', '#c77198', '#4d9898'].map(c=>[c,W]);
 const LINES=ZONES.flatMap((z,i)=>z.l.map(l=>Object.assign(l,{z:i})));LINES.forEach((l,i)=>[l.c,l.ci]=COL[i%8]);
 /* stationsnamen die per taal anders zijn: taal, lijn, station (vanaf 0) */
-const EIGEN={es:{l9:{3:'Tapas'},klets:{4:'Typisch Spaans'}}};
+const EIGEN={es:{l9:{3:'Tapas'},klets:{4:'Typisch Spaans'}},fr:{l9:{3:'Apéro'},klets:{4:'Typisch Frans'}},de:{l9:{3:'Biergarten'},klets:{4:'Typisch Duits'}}};
