@@ -18,6 +18,8 @@ const net=()=>{const n=S.net[S.lang]||(S.net[S.lang]={on:['basis']});n.done=n.do
 const app=document.getElementById('app'),$=q=>app.querySelector(q),$$=q=>[...app.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* een paar stations heten per taal anders (EIGEN in data.js) */
+LINES.forEach(l=>{const s=l.s;Object.defineProperty(l,'s',{get:()=>{const e=EIGEN[S.lang]?.[l.id];return e?s.map((n,i)=>e[i]||n):s}})});
 const L=()=>LANG[S.lang],col=o=>`--c:${o.c};--ci:${o.ci}`;
 /* paginakleur is neutraal (--taal); --k is de taalkleur voor kleine accenten */
 const colT=()=>`--c:var(--taal);--ci:${L().ci};--k:${L().c}`;
@@ -88,7 +90,7 @@ function namen(net){const H=11,punt=net.flatMap(g=>{const o=[];g.p.forEach((a,i)
   const som=alle.reduce((z,t,a)=>z+t.opt[t.kies].kost+alle.reduce((y,u,b)=>y+(b>a?raak(t.opt[t.kies],u.opt[u.kies]):0),0),0);if(som<best){best=som;keus=alle.map(t=>t.kies)}}
  alle.forEach((t,i)=>{t.kies=keus[i]});
  return alle.map(t=>({...t.opt[t.kies],r:t.r,g:t.g,i:t.i,H}))}
-const onthoud={};const plekken=(z,net)=>{const k=z+'|'+(document.fonts?.check('600 9.5px Archivo')?1:0);return(onthoud[k]??=namen(net)).map(t=>({...t,g:net.find(g=>g.l===t.g.l)}))};
+const onthoud={};const plekken=(z,net)=>{const k=S.lang+z+'|'+(document.fonts?.check('600 9.5px Archivo')?1:0);return(onthoud[k]??=namen(net)).map(t=>({...t,g:net.find(g=>g.l===t.g.l)}))};
 function map(z,act){const n=net(),nx=nextStop(),fx=z%2,fy=z%3===2,sp=([x,y])=>[fx?360-x:x,fy?404-y:y];
  const lijnen=ZONES[z].l.map((l,j)=>({l,on:n.on.includes(l.id),b:sp(NET[j].b),p:NET[j].p.map(sp),s:NET[j].s.map(sp)})),orde=[...lijnen].sort((a,b)=>a.on-b.on),k=g=>g.on?g.l.c:'var(--grijs)';
  return `<svg class="map" viewBox="0 0 360 404" aria-hidden="true">${plattegrond(S.lang)}
@@ -222,7 +224,7 @@ function mk(it,k,pool,h){const e={k,it,h};
  const others=mix([...pool].filter(y=>y.k!==it.k&&y.nl!==it.nl)),a=plain(it.a[0]);
  if(k==='kiezen')e.b=mix([a,...[...new Set(others.filter(y=>y.w===it.w).map(y=>plain(y.a[0])))].filter(w=>!it.a.includes(w)).slice(0,it.w?3:2)]);
  if(k==='bouwen'){const t=toks(a);
-  if(it.w||t.length<2){e.let=1;e.b=mix([...a.replace(/[\s.,!?¿¡]/g,'')])}
+  if(t.length<2||it.w&&t.length<4){e.let=1;e.b=mix([...a.replace(/[\s.,!?¿¡]/g,'')])}
   else{const h=new Set(t.map(w=>w.toLowerCase()));e.b=mix([...t,...others.filter(y=>!y.w).flatMap(y=>toks(plain(y.a[0]))).filter(w=>!h.has(w.toLowerCase())&&h.add(w.toLowerCase())).slice(0,3)])}}
  return e}
 const hows=()=>['kiezen','bouwen','typen'].filter(h=>S.pref.how.includes(h));
@@ -244,7 +246,7 @@ function check(){const e=R.q[R.i],right=e.it.a.map(plain);
  if(!x||!norm(x))return;
  const sq=s=>e.let?norm(s).replace(/ /g,''):norm(s);
  let ok=right.some(a=>sq(a)===sq(x)),note='';
- if(!ok&&e.k==='typen'){const art=s=>norm(s).replace(/^(il|lo|la|i|gli|le|un|uno|una) |^(l|un)'/,''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
+ if(!ok&&e.k==='typen'){const art=s=>norm(s).replace((S.lang==='es'?/^(el|la|los|las|un|una|unos|unas) /:/^(il|lo|la|i|gli|le|un|uno|una) |^(l|un)'/),''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
   if(z){ok=true;note='Leer het lidwoord erbij: '+z}else if(h){ok=true;note='Let op de accenten: '+h}else if(t){ok=true;note='Kleine typfout. Juist is: '+t}}
  const n=net(),k=e.it.k;R.seen.add(k);
  if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}
