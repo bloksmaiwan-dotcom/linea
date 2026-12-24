@@ -24,10 +24,9 @@ Open daarna http://localhost:8000.
 
 ## Server voor herinneringen en berichten
 
-In `server/` staat een kleine Cloudflare Worker met een D1-database. Die verstuurt de dagelijkse herinnering en bewaart berichten van gebruikers. Zet hem op je eigen account met deze knop:
+In `server/` staat een kleine Cloudflare Worker met een D1-database. Die verstuurt de dagelijkse herinnering en bewaart berichten van gebruikers. Cloudflare is aan deze repository gekoppeld en installeert de server bij elke push naar `main`, volgens `wrangler.jsonc`.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bloksmaiwan-dotcom/linea/tree/main/server)
-
-Vul daarna het adres van de server in bij `SERVER` in `data.js`. Zolang dat leeg is, staan beide onderdelen uit. De berichten lees je op `/reacties` van de server, met het wachtwoord dat je bij het installeren hebt gekozen.
+- Het geheim `WACHTWOORD` (minstens 8 tekens) stel je in bij Cloudflare, onder Settings > Variables and Secrets van de Worker. Daarmee lees je de berichten op `/reacties` van de server.
+- Het adres van de server staat bij `SERVER` in `data.js`. Is dat leeg, dan staan beide onderdelen uit.
 
 Testen: `cd server && npm test`.
