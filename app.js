@@ -249,7 +249,7 @@ function check(){const e=R.q[R.i],right=e.it.a.map(plain);
  let ok=right.some(a=>sq(a)===sq(x)),note='';
  if(!ok&&e.k==='typen'){const art=s=>norm(s).replace(LIDW[S.lang],''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
   if(z){ok=true;note='Leer het lidwoord erbij: '+z}else if(h){ok=true;note='Let op de accenten: '+h}else if(t){ok=true;note='Kleine typfout. Juist is: '+t}}
- const n=net(),k=e.it.k;R.seen.add(k);
+ vast();const n=net(),k=e.it.k;R.seen.add(k);
  if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}
  $$('.ex button:not([data-a=say]):not([data-a=slow]),.ex textarea').forEach(b=>b.disabled=true);
  const full=plain(e.it.a[0]),f=$('#fb');f.className='fb '+(ok?'ok':'bad');
@@ -262,6 +262,15 @@ function next(){R.i++;R.ch=[];R.opt=null;
   if(SERVER&&M.adres)stuur('/geoefend',{adres:M.adres}).catch(()=>{});
   if(!R.l.rev){if(full(R.l)){const y=R.l.id+':'+R.st;n.rides[y]=Math.max(n.rides[y]||0,R.k+1)}else if(!n.done.includes(R.l.id))n.done.push(R.l.id)}
   S.view='end'}draw()}
+/* de oefening staat midden op het scherm; vanaf de eerste tik blijft ze op haar plek staan */
+function vast(){const i=$('.ex .in');if(!i||i.style.paddingTop)return;const y=i.firstElementChild.getBoundingClientRect().top-i.getBoundingClientRect().top;i.style.paddingTop=y+'px';i.style.alignContent='start'}
+/* met het toetsenbord open past de les in het stuk scherm dat overblijft */
+const vv=window.visualViewport;
+function pas(){if(vv.scale>1.05)return;const st=document.documentElement.style,open=innerHeight-vv.height>120;
+ document.documentElement.classList.toggle('kb',open);
+ if(open){st.setProperty('--vh',vv.height+'px');st.setProperty('--vt',vv.offsetTop+'px')}else{st.removeProperty('--vh');st.removeProperty('--vt')}
+ const t=$('#ans');if(open&&t&&document.activeElement===t)t.scrollIntoView({block:'nearest'})}
+if(vv)for(const k of ['resize','scroll'])vv.addEventListener(k,pas);
 function tiles(){const e=R.q[R.i];$('#ln').innerHTML=R.ch.map(i=>`<button class="tile" lang="${S.lang}" data-a="untile" data-v="${i}">${esc(e.b[i])}</button>`).join('');
  $$('#bk .tile').forEach((b,i)=>b.classList.toggle('used',R.ch.includes(i)));$('#main').disabled=!R.ch.length}
 
@@ -371,7 +380,7 @@ const A={
  gaan:()=>{S.view='les';draw()},
  les:start,rev:review,nxt:next,chk:check,say:t=>speak(t),slow:t=>speak(t,1),
  deaf:()=>{R.q.slice(R.i).forEach(e=>e.h=false);R.ch=[];R.opt=null;hush();draw()},
- tile:v=>{const e=R.q[R.i];R.ch.push(+v);tiles();if(!e.let&&!e.h)speak(e.b[v])},untile:v=>{R.ch=R.ch.filter(i=>i!==+v);tiles()},
+ tile:v=>{const e=R.q[R.i];vast();R.ch.push(+v);tiles();if(!e.let&&!e.h)speak(e.b[v])},untile:v=>{R.ch=R.ch.filter(i=>i!==+v);tiles()},
  opt:(v,b)=>{R.opt=v;$$('.ex .tile').forEach(t=>t.setAttribute('aria-pressed',t===b));$('#main').disabled=false},
  chr:v=>{const t=$('#ans');t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.focus();$('#main').disabled=false}};
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v,b)});

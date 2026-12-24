@@ -1,6 +1,6 @@
 /* Offline: eerst het netwerk (dan heb je altijd de nieuwste versie), na 3 seconden of zonder internet de bewaarde kopie.
    Komt er een bestand bij, zet het dan in FILES en hoog het nummer van CACHE op. */
-const CACHE='linea-6',FILES=['./','style.css','data.js','steden.js','it.js','es.js','fr.js','de.js','app.js','manifest.webmanifest','fonts/archivo.woff2','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable.png'];
+const CACHE='linea-7',FILES=['./','style.css','data.js','steden.js','it.js','es.js','fr.js','de.js','app.js','manifest.webmanifest','fonts/archivo.woff2','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('linea-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!r.url.startsWith(registration.scope))return;

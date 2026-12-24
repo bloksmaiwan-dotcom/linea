@@ -101,13 +101,14 @@ input,textarea{font:600 18px/1.4 Archivo,Arial,sans-serif;color:var(--ink);backg
 .spk{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center}.spk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* les */
-.les{height:100dvh;display:flex;flex-direction:column}
+.les{position:fixed;inset:var(--vt,0px) 0 auto;height:var(--vh,100dvh);display:flex;flex-direction:column}
 .ltop{display:flex;align-items:center;gap:14px;padding-block:14px}
 .x{width:44px;height:44px;display:grid;place-items:center;font-size:30px;line-height:1}
 .trk{flex:1;height:8px;border-radius:4px;background:var(--off);position:relative;margin-right:20px}
 .trk i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:4px}
 .trk b{position:absolute;bottom:8px;transform:translateX(-50%);width:74px;line-height:0}.trk{margin-inline:40px 46px;top:10px}
-.ex{flex:1;overflow-y:auto}.ex .in{max-width:680px;padding-block:18px 30px;display:grid;gap:20px;align-content:start}
+.ex{flex:1;min-height:0;overflow-y:auto}.ex .in{max-width:680px;padding-block:18px 30px;min-height:100%;display:grid;gap:20px;align-content:safe center}
+.kb .ex .in{gap:12px;padding-block:8px 12px}
 .ex h2{font-size:clamp(25px,6vw,36px)}
 .big{background:var(--c);color:var(--ci);border-radius:16px;padding:26px 22px;display:grid;gap:8px}
 .big b{font-size:clamp(28px,7vw,44px);font-weight:800;font-stretch:112%;line-height:1.1;overflow-wrap:break-word}.big span{font-size:19px}
