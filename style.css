@@ -199,3 +199,10 @@ input,textarea{font:600 18px/1.4 Archivo,Arial,sans-serif;color:var(--ink);backg
 .ch [aria-pressed=true]{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink)}
 .ch [aria-pressed=true] small{color:var(--mut);font-weight:500;font-size:14px}
 .ch [aria-pressed=true] i{background:var(--ink)}.ch [aria-pressed=true] i::after{border-color:var(--bg)}
+
+/* herinnering en berichten */
+.q .klein,.re .klein{font-size:14px;margin:10px 0 0}input[type=time]{width:auto;min-width:130px;justify-self:start}
+.fb .lnk{font-size:14px;padding:0}
+.re{border:0;border-radius:16px;padding:24px 22px;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--bg);color:var(--ink)}.re::backdrop{background:#11151a99}
+.re h2{margin-bottom:8px}.re fieldset{border:0;padding:0;margin:14px 0}.re legend{font-weight:700;padding:0;margin-bottom:8px}.re fieldset label{display:flex;align-items:center;gap:12px;min-height:44px}
+.re input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--ink);flex:none}.re .name{margin:14px 0 0}.re .row{margin-top:16px}.re [role=alert]{color:var(--bad);font-weight:700;margin-top:8px}.re .hp{position:absolute;left:-9999px;width:1px}

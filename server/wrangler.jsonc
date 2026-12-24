@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "linea-server",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // alleen foutmeldingen loggen, geen gegevens over bezoekers
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // elke minuut kijken wie er een herinnering krijgt
+  "triggers": { "crons": ["* * * * *"] },
+  // adres van de app: alleen die mag gegevens sturen
+  "vars": { "SITE": "https://bloksmaiwan-dotcom.github.io/linea/" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "linea", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

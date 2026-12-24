@@ -1,0 +1,13 @@
+{
+  "name": "linea-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node --test" },
+  "devDependencies": { "wrangler": "^4" },
+  "cloudflare": {
+    "bindings": {
+      "WACHTWOORD": { "description": "Bedenk een wachtwoord van minstens 8 tekens. Hiermee open je de pagina met reacties." },
+      "DB": { "description": "Hier komen de herinneringen en reacties in te staan." }
+    }
+  }
+}

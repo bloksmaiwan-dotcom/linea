@@ -133,7 +133,7 @@ thuis:()=>`<div class="top" style="--c:#4a5663;--ci:#fff"><div class="in"><h1>Op
  <div class="app">${icoon()}<p>Zo open je Linea als een gewone app, met een eigen icoon en zonder adresbalk.</p></div>
  <div class="seg" role="group" aria-label="Kies je telefoon"><button data-a="toest" data-v="iphone" aria-pressed="${toest==='iphone'}">iPhone</button><button data-a="toest" data-v="android" aria-pressed="${toest==='android'}">Android</button></div>
  <ol class="halte">${STAP[toest].map(t=>`<li>${t}</li>`).join('')}</ol>
- <section class="card"><h2>Je voortgang staat op je telefoon</h2><p>Je lijnen, woorden en stempels worden opgeslagen op het apparaat waarop je leert. Je hebt dus geen account nodig.</p><p>Op een ander apparaat begin je opnieuw. Wis je de gegevens van je browser of verwijder je de app, dan is je voortgang weg. Bij Instellingen kun je een reservekopie bewaren.</p>${toest==='iphone'?'<p><strong>Zet de app het liefst op je beginscherm voordat je begint.</strong> Je iPhone neemt voortgang uit Safari niet mee naar de app.</p>':''}</section></div>`,
+ <section class="card"><h2>Je voortgang staat op je telefoon</h2><p>Je lijnen, woorden en stempels worden opgeslagen op het apparaat waarop je leert. Je hebt dus geen account nodig.</p>${SERVER?'<p>Alleen als je een herinnering aanzet of een bericht stuurt, gaat er iets naar een server.</p>':''}<p>Op een ander apparaat begin je opnieuw. Wis je de gegevens van je browser of verwijder je de app, dan is je voortgang weg. Bij Instellingen kun je een reservekopie bewaren.</p>${toest==='iphone'?'<p><strong>Zet de app het liefst op je beginscherm voordat je begint.</strong> Je iPhone neemt voortgang uit Safari niet mee naar de app.</p>':''}</section></div>`,
 pick:()=>`<div class="pick"><header><div class="in"><h1>Wat is de bestemming?</h1><p class="mut">Kies een taal. Elke taal heeft een eigen metronet.</p></div></header>
  <div class="signs">${Object.entries(LANG).map(([k,l])=>`<button class="sign" data-a="lang" data-v="${k}" style="${col(l)}" ${af(k)?'':'disabled'}><svg viewBox="0 0 100 100" aria-hidden="true">${l.art}</svg><span class="in"><b lang="${k}">${l.city}</b><span class="tl">${vlag(k)}${l.nl}${af(k)?'':` ${soon}`}${S.net[k]?.ready?` · ${many(S.net[k].on.length,'lijn','lijnen')}`:''}</span></span></button>`).join('')}</div></div>`,
 lines:()=>{const n=net(),k=n.on.length;return top('Kies je metrolijnen')+
@@ -158,8 +158,10 @@ words:()=>{const w=known(),d=due().length,c=LV.map((_,i)=>w.filter(x=>lvl(x.b)==
  return top('Mijn woorden')+`<div class="in page nar" style="${colT()}">${w.length?`<section class="card"><h2>${many(w.length,'woord of zin','woorden en zinnen')} geleerd</h2><div class="lv">${LV.map((t,i)=>`<button data-a="wf" data-v="${i}" aria-pressed="${wf===i}"><span>${t}</span><span><u style="width:${100*c[i]/m}%"></u></span><span>${c[i]}</span></button>`).join('')}</div><button class="btn" data-a="rev">${d?`Herhaal ${Math.min(d,10)} ${d===1?'kaart':'kaarten'}`:'Oefen je zwakste woorden'}</button></section>
  <label class="name" style="margin:24px 0 6px">Zoek een woord<input id="wq" type="search" autocomplete="off" value="${esc(wq)}"></label><div id="wl">${wordRows()}</div>`
  :`<section class="card"><h2>Hier komt je woordenlijst</h2><p>Na elke rit zie je welke woorden je kent en hoe goed ze al zitten.</p><button class="btn" data-a="go" data-v="home">Naar je eerste rit</button></section>`}</div>`+nav()},
-set:()=>top('Instellingen')+`<div class="in page nar">${prefs()}<section class="q" style="${colT()}"><h2>Je reeks</h2><p class="mut">Je krijgt nooit meldingen of herinneringen over je reeks.</p><div class="ch">${opt('streak','1','Reeks tonen','Je ziet je oefendagen bij Vandaag',S.pref.streak)}${opt('streak','0','Reeks verbergen','Je oefent zonder te tellen',!S.pref.streak)}</div></section>
+set:()=>top('Instellingen')+`<div class="in page nar">${prefs()}<section class="q" style="${colT()}"><h2>Je reeks</h2><p class="mut">Je krijgt nooit meldingen over je reeks.</p><div class="ch">${opt('streak','1','Reeks tonen','Je ziet je oefendagen bij Vandaag',S.pref.streak)}${opt('streak','0','Reeks verbergen','Je oefent zonder te tellen',!S.pref.streak)}</div></section>
+ ${herinner()}
  <section class="q"><label class="name">Je naam<input id="nm" maxlength="30" autocomplete="given-name" value="${esc(S.name)}"></label><h2 style="margin-bottom:12px">Je leert ${L().nl}</h2><button class="btn alt" data-a="go" data-v="pick">Andere taal kiezen</button></section>
+ ${SERVER?'<section class="q"><h2>Idee of probleem?</h2><p class="mut">Mis je een lijn, heb je een tip of werkt er iets niet? Laat het weten.</p><button class="btn alt" data-a="reactie">Bericht schrijven</button></section>':''}
  <section class="q" id="kopie"><h2>Reservekopie</h2><p class="mut">Je voortgang staat alleen op dit apparaat. Bewaar een kopie als bestand, bijvoorbeeld als je een nieuwe telefoon krijgt.</p>${melding?`<p role="status"><strong>${melding}</strong></p>`:''}<div class="row"><button class="btn alt" data-a="bewaar">Kopie bewaren</button><button class="btn alt" data-a="kiesKopie">Kopie terugzetten</button></div><input type="file" id="kopief" accept=".json,application/json" hidden></section>
  ${los()?'':`<section class="q"><h2>Linea op je beginscherm</h2><p class="mut">Open Linea als een gewone app, ook zonder internet.</p><button class="btn alt" data-a="go" data-v="thuis">Bekijk de uitleg</button></section>`}</div>`+nav(),
 les:()=>{const l=R.l,e=R.q[R.i],pc=Math.round(100*R.i/R.q.length);
@@ -214,12 +216,13 @@ function check(){const e=R.q[R.i],right=e.it.a.map(plain);
  if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}
  $$('.ex button:not([data-a=say]):not([data-a=slow]),.ex textarea').forEach(b=>b.disabled=true);
  const full=plain(e.it.a[0]),f=$('#fb');f.className='fb '+(ok?'ok':'bad');
- f.innerHTML=`<div class="in"><div class="msg" role="status"><h3>${ok?'Goed!':'Nog niet goed'}</h3><p>${esc(ok?note||full:'Juist is: '+full)}</p>${e.h?`<p>${esc(e.it.nl)}</p>`:''}</div><button class="btn" id="main" data-a="nxt">Verder</button></div>`;
+ f.innerHTML=`<div class="in"><div class="msg" role="status"><h3>${ok?'Goed!':'Nog niet goed'}</h3><p>${esc(ok?note||full:'Juist is: '+full)}</p>${e.h?`<p>${esc(e.it.nl)}</p>`:''}${SERVER?'<button class="lnk" data-a="fout">Klopt dit niet?</button>':''}</div><button class="btn" id="main" data-a="nxt">Verder</button></div>`;
  $('#main').focus();if(!e.h||!ok)speak(full)}
 function next(){R.i++;R.ch=[];R.opt=null;
  if(R.i>=R.q.length){const n=net();
   for(const k of R.seen)if(!R.bad.has(k)){const o=n.srs[k];if(!o||o.d<=day()||!R.l.rev){const b=!o?1:o.d<=day()?Math.min(6,o.b+1):o.b;n.srs[k]={b,d:o&&o.d>day()?o.d:day([1,2,4,8,16,32][b-1])}}}
   if(!S.days.includes(day()))S.days.push(day());
+  if(SERVER&&M.adres)stuur('/geoefend',{adres:M.adres}).catch(()=>{});
   if(!R.l.rev){if(full(R.l)){const y=R.l.id+':'+R.st;n.rides[y]=Math.max(n.rides[y]||0,R.k+1)}else if(!n.done.includes(R.l.id))n.done.push(R.l.id)}
   S.view='end'}draw()}
 function tiles(){const e=R.q[R.i];$('#ln').innerHTML=R.ch.map(i=>`<button class="tile" lang="${S.lang}" data-a="untile" data-v="${i}">${esc(e.b[i])}</button>`).join('');
@@ -243,7 +246,63 @@ async function herstel(f){try{const o=JSON.parse(await f.text());if(!klopt(o))th
   if(!Array.isArray(S.pref.how)||!S.pref.how.length)S.pref.how=['kiezen','bouwen','typen'];melding='Je voortgang is teruggezet.'}
  catch(e){melding='Dit bestand is geen reservekopie van Linea.'}
  draw();$('#kopie')?.scrollIntoView({block:'center'});melding=''}
+/* ---------- Server: herinneringen en reacties (alleen als SERVER is ingevuld) ---------- */
+async function stuur(pad,o){const c=new AbortController(),t=setTimeout(()=>c.abort(),15e3);
+ try{const a=await fetch(SERVER+pad,{signal:c.signal,...(o&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})});if(!a.ok)throw Error(a.status);return await a.json()}finally{clearTimeout(t)}}
+/* herinnering hoort bij dit apparaat, dus los van de voortgang en de reservekopie */
+const MK='linea-melding';let M={tijd:'19:00',adres:''},mBezig=false,mFout='';
+try{M={...M,...JSON.parse(localStorage.getItem(MK)||'{}')}}catch(e){}
+const mBewaar=()=>{try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}};
+const kanMelden=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const iOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const geoefend=()=>S.days.includes(day());
+const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+const herinner=()=>{if(!SERVER)return '';let b;
+ if(!kanMelden())b=iOS()&&!los()?`<p>Op een iPhone of iPad werkt dit alleen als Linea op je beginscherm staat.</p><button class="btn alt" data-a="go" data-v="thuis">Bekijk de uitleg</button>`:'<p>Deze browser kan geen herinneringen tonen.</p>';
+ else if(Notification.permission==='denied')b='<p>Je hebt meldingen van Linea geblokkeerd. Zet ze weer aan bij de instellingen van je telefoon of browser.</p>';
+ else b=`<label class="name">Hoe laat?<input id="mt" type="time" required value="${M.tijd}"></label><button class="btn alt" data-a="${M.adres?'meldUit':'meldAan'}" ${mBezig?'disabled':''}>${mBezig?'Even wachten':M.adres?'Herinnering uitzetten':'Herinnering aanzetten'}</button>`;
+ return `<section class="q" id="herinner"><h2>Herinnering</h2><p class="mut">${M.adres?`Staat aan. Je krijgt om ${M.tijd} een melding, behalve op dagen dat je al hebt geoefend.`:'Hooguit één melding per dag, en alleen als je die dag nog niet hebt geoefend.'}</p>${mFout?`<p role="alert"><strong>${mFout}</strong></p>`:''}${b}<p class="mut klein">Hiervoor bewaart een server het meldingsadres van je apparaat, het tijdstip en je tijdzone. Zet je de herinnering uit, dan wordt dat gewist.</p></section>`};
+const mToon=()=>{if(S.view==='set')keep(()=>{},'#herinner .btn')};
+async function meldAan(){if(mBezig)return;mBezig=true;mFout='';
+ try{const vraag=Notification.requestPermission();if(await vraag!=='granted'){mBezig=false;mToon();return}
+  mToon();const reg=await navigator.serviceWorker.ready,{sleutel}=await stuur('/sleutel');
+  const k=Uint8Array.from(atob(sleutel.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  let sub=await reg.pushManager.getSubscription();const oud=sub?.options?.applicationServerKey;
+  if(sub&&oud&&String(new Uint8Array(oud))!==String(k)){await sub.unsubscribe();sub=null}
+  sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+  await stuur('/melding',{adres:sub.endpoint,tijd:M.tijd,zone:zone(),geoefend:geoefend()});M.adres=sub.endpoint;M.zone=zone();mBewaar()}
+ catch(e){mFout='Aanzetten lukt nu niet. Controleer je internet en probeer het opnieuw.'}
+ mBezig=false;mToon()}
+async function meldUit(){if(mBezig)return;mBezig=true;mFout='';mToon();
+ try{await stuur('/melding/uit',{adres:M.adres});const reg=await navigator.serviceWorker.ready;await (await reg.pushManager.getSubscription())?.unsubscribe();M.adres='';mBewaar()}
+ catch(e){mFout='Uitzetten lukt nu niet. Controleer je internet en probeer het opnieuw.'}
+ mBezig=false;mToon()}
+async function meldTijd(t){if(!/^\d\d:\d\d$/.test(t)||t===M.tijd)return;const oud=M.tijd;M.tijd=t;mFout='';
+ if(M.adres)try{await stuur('/melding',{adres:M.adres,tijd:t,zone:zone(),geoefend:geoefend()})}catch(e){M.tijd=oud;mFout='De nieuwe tijd is niet bewaard. Controleer je internet en probeer het opnieuw.'}
+ mBewaar();if(S.view==='set')keep(()=>{},'#mt')}
+/* bij het openen: klopt het meldingsadres nog, en is de tijdzone hetzelfde? */
+async function meldCheck(){if(!SERVER||!M.adres||!kanMelden())return;
+ try{const reg=await navigator.serviceWorker.ready,sub=Notification.permission==='granted'&&await reg.pushManager.getSubscription();
+  if(!sub){const a=M.adres;M.adres='';mBewaar();if(S.view==='set')draw();await stuur('/melding/uit',{adres:a});return}
+  if(sub.endpoint!==M.adres||zone()!==M.zone){const a=M.adres;await stuur('/melding',{adres:sub.endpoint,tijd:M.tijd,zone:zone(),geoefend:geoefend()});if(a!==sub.endpoint)await stuur('/melding/uit',{adres:a});M.adres=sub.endpoint;M.zone=zone();mBewaar()}}
+ catch(e){}}
+
+/* reactie: een venster boven de app, zodat je les gewoon blijft staan */
+const SOORT=[['lijn','Idee voor een lijn'],['tip','Tip'],['probleem','Probleem']];
+function reactie(plek){const d=document.createElement('dialog');d.className='re';d.setAttribute('aria-labelledby','reh');
+ d.innerHTML=`<form><h2 id="reh">${plek?'Wat klopt er niet?':'Idee, tip of probleem'}</h2>${plek?`<p class="mut">${esc(plek)}</p>`:`<fieldset><legend>Waar gaat het over?</legend>${SOORT.map(([k,t],i)=>`<label><input type="radio" name="soort" value="${k}" ${i?'':'checked'}><span>${t}</span></label>`).join('')}</fieldset>`}
+ <label class="name">${plek?'Wat zou er moeten staan?':'Je bericht'}<textarea name="tekst" rows="4" maxlength="2000" required></textarea></label><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+ <p class="mut klein">Je bericht is anoniem, dus je krijgt geen antwoord. Zet er geen persoonlijke gegevens in.</p><p role="alert"></p><div class="row"><button class="btn">Versturen</button><button class="btn alt" type="button" data-x>Annuleren</button></div></form>`;
+ document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))d.close()});
+ d.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),t=f.get('tekst').trim(),b=d.querySelector('.btn'),fout=d.querySelector('[role=alert]');
+  if(!t){fout.textContent='Schrijf eerst een bericht.';return}
+  b.disabled=true;b.textContent='Even wachten';fout.textContent='';
+  try{await stuur('/reactie',{soort:plek?'fout':f.get('soort'),tekst:t,website:f.get('website'),plek:plek||''});
+   d.innerHTML='<h2 id="reh" tabindex="-1">Bedankt!</h2><p>Je bericht is verstuurd.</p><div class="row"><button class="btn" data-x>Sluiten</button></div>';d.querySelector('.btn').focus()}
+  catch(x){b.disabled=false;b.textContent='Versturen';fout.textContent='Versturen lukt nu niet. Je bericht staat er nog, probeer het straks opnieuw.'}});
+ d.showModal();d.querySelector('textarea').focus()}
 const A={
+ meldAan,meldUit,reactie:()=>reactie(''),fout:()=>{const i=R.q[R.i].it;reactie(`${R.l.rev?'Herhalen':`Lijn ${no(R.l)}, ${R.l.s[R.st]}`}: ${plain(i.a[0])} = ${i.nl}`)},
  bewaar,kiesKopie:()=>$('#kopief').click(),
  lang:v=>{S.lang=v;wf=-1;wq='';A.go(net().ready?'home':'lines')},
  go:v=>{hush();if(v==='thuis')terug=S.view;S.view=v;draw();scrollTo(0,0)},
@@ -263,7 +322,7 @@ const A={
  chr:v=>{const t=$('#ans');t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.focus();$('#main').disabled=false}};
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v,b)});
 app.addEventListener('toggle',ev=>{const z=ev.target.dataset?.z;if(z!=null)ev.target.open?openZ.add(+z):openZ.delete(+z)},true);
-app.addEventListener('change',ev=>{if(ev.target.id==='kopief'&&ev.target.files[0])herstel(ev.target.files[0])});
+app.addEventListener('change',ev=>{if(ev.target.id==='mt')meldTijd(ev.target.value);if(ev.target.id==='kopief'&&ev.target.files[0])herstel(ev.target.files[0])});
 app.addEventListener('input',ev=>{const t=ev.target;if(t.id==='nm'){S.name=t.value;save()}if(t.id==='ans')$('#main').disabled=!t.value.trim();if(t.id==='wq'){wq=t.value;$('#wl').innerHTML=wordRows()}});
 app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
 try{speechSynthesis.getVoices()}catch(e){}
@@ -273,4 +332,5 @@ addEventListener('hashchange',()=>{hash();draw()});hash();draw();
 /* offline werken en voortgang niet laten opruimen door de browser */
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{});
+meldCheck();
 }
