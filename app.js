@@ -1,0 +1,276 @@
+{
+/* ---------- Lessen inlezen ---------- */
+const FULL={};
+for(const [lang,txt] of Object.entries(LES)){const o=FULL[lang]={};let cur;
+ for(const r of txt.split('\n')){if(!r.trim())continue;
+  if(r[0]==='#'){const [id,s]=r.slice(2).trim().split('/');(o[id]=o[id]||[])[+s]=cur=[]}else cur.push(r.split('='))}}
+const RIDES=4,af=k=>!!FULL[k]; /* af = er zijn lessen voor deze taal */
+
+/* ---------- Toestand: per taal eigen lijnen, ritten en woordkennis ---------- */
+const KEY='linea';
+let S={name:'',lang:null,view:'welkom',net:{},days:[]};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.pref=Object.assign({what:'beide',how:['kiezen','bouwen','typen'],sound:true,streak:true},S.pref);
+if(!['welkom','thuis','pick','lines','pref','home','map','words','set'].includes(S.view))S.view='home';
+if(S.lang&&!af(S.lang))S.lang=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const net=()=>{const n=S.net[S.lang]||(S.net[S.lang]={on:['basis']});n.done=n.done||[];n.rides=n.rides||{};n.srs=n.srs||{};return n};
+const app=document.getElementById('app'),$=q=>app.querySelector(q),$$=q=>[...app.querySelectorAll(q)];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const L=()=>LANG[S.lang],col=o=>`--c:${o.c};--ci:${o.ci}`;
+/* paginakleur is neutraal (--taal); --k is de taalkleur voor kleine accenten */
+const colT=()=>`--c:var(--taal);--ci:${L().ci};--k:${L().c}`;
+const no=l=>(L()?.p||'M')+(LINES.findIndex(x=>x.id===l.id)+1),bul=l=>`<span class="bul" style="${col(l)}">${l.rev?'↻':no(l)}</span>`;
+const fill=s=>s.replace('{n}',S.name.trim()||'Sam').replace('{t}',L().nl);
+const plain=s=>s.replace(/[\[\]]/g,'');
+
+/* datum, altijd lokaal */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const num=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+/* rustige reeks: telt oefendagen en blijft staan bij hoogstens twee rustdagen achter elkaar */
+const REST=2;
+function streak(){const d=[...S.days].sort();if(!d.length||num(day())-num(d.at(-1))>REST+1)return 0;
+ let c=1;for(let i=d.length-1;i>0&&num(d[i])-num(d[i-1])<=REST+1;i--)c++;return c}
+
+/* ---------- Lesstof ---------- */
+const full=l=>FULL[S.lang]?.[l.id];
+const has=(l,i)=>!!full(l)?.[i];
+const rides=(l,i)=>net().rides[l.id+':'+i]||0;
+const stDone=(l,i)=>has(l,i)&&rides(l,i)>=RIDES;
+const soon='<span class="tag">Binnenkort</span>';
+const item=(nl,a,note)=>({k:a.split('|')[0],nl:fill(nl),a:fill(a).split('|'),note,w:!/[.!?]$/.test(a)});
+function lesson(l,i,k){const f=full(l),p=S.pref.what;
+ return[...(p==='zinnen'?[]:f[i].slice(k*5,k*5+5)),...(p==='woorden'?[]:f[i].slice(20+k*2,22+k*2))].map(x=>item(x[1],x[0],x[2]))}
+let dc={};
+function dict(){const id=S.lang+'|'+S.name;if(dc.id!==id){const m=new Map();
+ for(const st of Object.values(FULL[S.lang]||{}))for(const b of st)for(const x of b||[]){const t=item(x[1],x[0],x[2]);if(!m.has(t.k))m.set(t.k,t)}
+ dc={id,m}}return dc.m}
+
+/* herhalen: vak 1 t/m 6, volgende keer na 1, 2, 4, 8, 16 of 32 dagen */
+const LV=['Net geleerd','Begint te zitten','Ken je goed','Zit vast'],lvl=b=>b<2?0:b<4?1:b<6?2:3;
+const known=()=>Object.entries(net().srs).filter(([k])=>dict().has(k)).map(([k,v])=>({t:dict().get(k),...v}));
+const due=()=>known().filter(w=>w.d<=day());
+
+/* ---------- Geluid ---------- */
+const voice=()=>{try{return speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith(S.lang))}catch(e){}};
+const noVoice=()=>{try{return speechSynthesis.getVoices().length>0&&!voice()}catch(e){return true}};
+const canHear=()=>S.pref.sound&&!noVoice();
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+function speak(t,slow){if(!S.pref.sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(plain(t));u.lang=L().code;const v=voice();if(v)u.voice=v;u.rate=slow?.6:.92;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- Kaart ---------- */
+function map(act,all){const n=net(),H=122,zs=ZONES.map((z,i)=>({z,i})).filter(o=>all||o.z.l.some(l=>n.on.includes(l.id)));
+ return `<svg class="map" preserveAspectRatio="xMidYMin" viewBox="0 0 360 ${zs.length*H}" role="group" aria-label="Metrokaart per zone">${zs.map((o,k)=>`<rect y="${k*H}" width="360" height="${H}" fill="${k%2?'var(--bg)':'var(--soft)'}"/>`).join('')}
+ ${zs.length>1?`<path d="M180 72V${(zs.length-1)*H+72}" stroke="var(--mut)" stroke-width="5"/>`:''}${zs.map((o,k)=>{const y=k*H+72;
+ return `<text x="10" y="${k*H+19}" style="font-weight:800">${o.i+1}. ${o.z.t}</text>`+o.z.l.map((l,j)=>{const on=n.on.includes(l.id);if(!on&&!all)return '';
+  const c=on?l.c:'var(--off)',d=j%2?1:-1,ly=y+(j>1?28:-18),X=v=>180+d*v,p=`M180 ${y}L${X(Math.abs(ly-y))} ${ly}H${X(150)}`;
+  return `<g class="${on?'':'off'}" data-a="${act}" data-v="${l.id}"><rect x="${d<0?0:184}" y="${ly-22}" width="176" height="40" fill="transparent"/><path class="l" d="${p}" stroke="${c}"/>${
+  [46,66,86,106,126].map((v,i)=>`<circle cx="${X(v)}" cy="${ly}" r="4.6" fill="${stDone(l,i)?D:'#fff'}" stroke="${c}" stroke-width="1.5"/>`).join('')}
+  <rect x="${X(156)-17}" y="${ly-12}" width="34" height="24" rx="6" fill="${c}"/><text x="${X(156)}" y="${ly+4.5}" text-anchor="middle" style="font-weight:800;fill:${on?l.ci:'var(--ink)'}">${no(l)}</text>
+  <text class="n" x="${X(135)}" y="${ly-9}" text-anchor="${d<0?'start':'end'}" style="font-size:${l.t.length>16?11:12}px">${l.t}</text></g>`}).join('')+`<circle cx="180" cy="${y}" r="10" fill="var(--bg)" stroke="var(--mut)" stroke-width="4"/>`}).join('')}</svg>`}
+
+/* ---------- De metro: een kop met lijnnummer en een wagon per rit; gehaalde ritten kleuren in ---------- */
+function train(l,done,n=RIDES){const G=128,h=n*G,g='#39434f',
+ stel=x=>`<rect x="${x}" y="41" width="22" height="4" rx="1.5" fill="#11151a"/><circle cx="${x+5}" cy="45" r="3.4" fill="#59636e"/><circle cx="${x+17}" cy="45" r="3.4" fill="#59636e"/>`,
+ deur=x=>`<rect x="${x}" y="8" width="30" height="31" rx="1.5" fill="#d3d9de"/><rect x="${x+3}" y="11" width="10.5" height="15" rx="1.5" fill="${g}"/><rect x="${x+16.5}" y="11" width="10.5" height="15" rx="1.5" fill="${g}"/><path d="M${x+15} 8V39" stroke="#8b96a1"/>`,
+ car=(i,on)=>{const x=i*G;return `<g ${on?'':'opacity=".3"'}>${stel(x+12)}${stel(x+90)}<rect x="${x}" y="3" width="124" height="38" rx="4" fill="#eef1f3" stroke="#9aa5af"/><rect x="${x+8}" y="11" width="32" height="13" rx="2" fill="${g}"/><rect x="${x+84}" y="11" width="32" height="13" rx="2" fill="${g}"/>${on?`<rect x="${x+.5}" y="28" width="123" height="6" fill="${l.c}"/>`:''}${deur(x+47)}</g>`};
+ return `<svg class="metro" viewBox="-1 0 ${h+126} 49" aria-hidden="true">${Array.from({length:n},(_,i)=>car(n-1-i,i<done)).join('')}${stel(h+12)}${stel(h+76)}
+  <path d="M${h+4} 3H${h+74}C${h+96} 3 ${h+110} 17 ${h+120} 34Q${h+123} 41 ${h+116} 41H${h+4}Q${h} 41 ${h} 37V7Q${h} 3 ${h+4} 3Z" fill="#eef1f3" stroke="#9aa5af"/><path d="M${h+.5} 28H${h+116.5}Q${h+118} 31 ${h+119.5} 34H${h+.5}Z" fill="${l.c}"/>
+  <path d="M${h+66} 11H${h+76}Q${h+92} 11 ${h+103} 24H${h+66}Z" fill="${g}"/><text x="${h+32}" y="24" text-anchor="middle" fill="#262c34" style="font:800 17px Archivo,Arial,sans-serif">${l.rev?'':no(l)}</text></svg>`}
+let rode='';
+function depot(){const x=nextStop();if(!x)return `<div class="spoor"><div class="in">${train({c:L().c,rev:1},RIDES)}</div></div>`;
+ const d=full(x.l)?rides(x.l,x.i):0,key=S.lang+x.l.id+x.i+d,go=rode!==key;rode=key;
+ return `<div class="spoor${go?' aan':''}"><button class="in" data-a="les" data-v="${x.l.id}:${x.i}" aria-label="Stap in bij ${x.l.s[x.i]}, ${d} van ${full(x.l)?RIDES:1} ritten gehaald">${train(x.l,d,full(x.l)?RIDES:1)}</button></div>`}
+
+/* ---------- Bouwstenen ---------- */
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/></svg>';
+const TABS=[['home','Vandaag','<path d="M6 4h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2zM4 11h16M8 21l2-3M16 21l-2-3"/>'],['map','Lijnen','<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V13l5 5h4.5"/>'],['words','Woorden','<path d="M4 5h10a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3zM8 10h5M8 14h5M20 8v12"/>'],['set','Instellingen','<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
+const nav=()=>`<nav class="nav" style="${colT()}" aria-label="Hoofdmenu">${depot()}<div class="in tabs">${TABS.map(([v,t,i])=>`<button data-a="go" data-v="${v}" ${S.view===v?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${t}</button>`).join('')}</div></nav>`;
+/* vlag: [kleur, x, y, breedte, hoogte] op 30 x 20 */
+const FLAG={it:[['#008c45',0,0,10,20],['#fff',10,0,10,20],['#cd212a',20,0,10,20]],es:[['#aa151b',0,0,30,20],['#f1bf00',0,5,30,10]],fr:[['#002654',0,0,10,20],['#fff',10,0,10,20],['#ce1126',20,0,10,20]],de:[['#000',0,0,30,7],['#d00',0,6.67,30,7],['#ffce00',0,13.33,30,6.67]]};
+const vlag=k=>`<svg class="vl" viewBox="0 0 30 20" aria-hidden="true">${FLAG[k].map(([c,x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`).join('')}</svg>`;
+const flag=()=>`<button class="flag" data-a="go" data-v="pick" aria-label="Je leert ${L().nl}. Andere taal kiezen">${vlag(S.lang)}</button>`;
+const top=(t,b='')=>`<div class="top" style="${colT()}"><div class="in"><h1>${t}</h1>${b}${flag()}</div></div>`;
+const onLines=()=>LINES.filter(l=>net().on.includes(l.id));
+function nextStop(){for(const l of onLines()){const i=l.s.findIndex((_,i)=>has(l,i)&&!stDone(l,i));if(i>=0)return{l,i}}}
+const many=(n,a,b)=>`${n} ${n===1?a:b}`;
+const opt=(k,v,t,d,on)=>`<button data-a="pref" data-v="${k}:${v}" aria-pressed="${on}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`;
+const prefs=()=>{const p=S.pref;return `<div style="${colT()}">
+ <section class="q"><h2>Wat wil je leren?</h2><p class="mut">Dit geldt voor nieuwe ritten.</p><div class="ch">${opt('what','beide','Woorden en zinnen','5 woorden en 2 zinnen per rit',p.what==='beide')}${opt('what','woorden','Alleen woorden','5 woorden per rit',p.what==='woorden')}${opt('what','zinnen','Alleen zinnen','2 zinnen per rit, met meer oefening',p.what==='zinnen')}</div></section>
+ <section class="q"><h2>Hoe oefen je graag?</h2><p class="mut">Kies er één of meer.</p><div class="ch m">${opt('how','typen','Typen','Je schrijft het antwoord zelf',p.how.includes('typen'))}${opt('how','bouwen','Bouwen','Je legt letters of woorden in de juiste volgorde',p.how.includes('bouwen'))}${opt('how','kiezen','Kiezen','Je kiest uit een paar antwoorden',p.how.includes('kiezen'))}</div></section>
+ <section class="q"><h2>Wil je geluid?</h2><p class="mut">${p.sound&&noVoice()?`Dit apparaat heeft geen ${L().nl}e stem. Daarom krijg je nu geen luisteroefeningen.`:'Je lessen passen zich hierop aan.'}</p><div class="ch">${opt('sound','1','Met geluid','Je hoort de uitspraak en krijgt luisteroefeningen',p.sound)}${opt('sound','0','Zonder geluid','Alles gaat met lezen en schrijven, ook in de trein',!p.sound)}</div></section></div>`};
+
+/* ---------- Schermen ---------- */
+let wf=-1,wq='',kaart=false,openL='';const openZ=new Set([0]);
+const wordRows=()=>{const q=bare(wq),ws=known().filter(w=>(wf<0||lvl(w.b)===wf)&&(!q||bare(w.t.a[0]+' '+w.t.nl).includes(q))).sort((a,b)=>a.b-b.b||a.t.a[0].localeCompare(b.t.a[0]));
+ return ws.length?ws.map(w=>`<div class="wd">${S.pref.sound?`<button class="spk" data-a="say" data-v="${esc(w.t.a[0])}" aria-label="Luister">${SPK}</button>`:''}<div><b lang="${S.lang}">${esc(plain(w.t.a[0]))}</b><small>${esc(w.t.nl)}</small></div><span class="pip" role="img" aria-label="${LV[lvl(w.b)]}">${LV.map((_,i)=>`<i class="${i<=lvl(w.b)?'y':''}"></i>`).join('')}</span></div>`).join(''):'<p class="mut" style="padding:16px 0">Geen woorden gevonden.</p>'};
+/* grote metro voor het welkomstscherm: neutraal rijtuig met een band in de kleuren van alle talen */
+let nr=0;
+function metro(cs){const id='romp'+nr++,E='#262c34',glas='#39434f',deur=x=>`<rect x="${x}" y="66" width="156" height="292" rx="10" fill="#d9dee3"/>${[x+8,x+82].map(v=>`<rect x="${v}" y="76" width="66" height="282" rx="6" fill="#eef1f3"/><rect x="${v+9}" y="92" width="48" height="142" rx="8" fill="${glas}"/>`).join('')}<path d="M${x+78} 76V358" stroke="${E}" stroke-width="3"/>`,
+ raam=(x,w)=>`<rect x="${x}" y="92" width="${w}" height="122" rx="12" fill="${glas}"/><path d="M${x+w*.62} 92h${w*.16}l-46 122h-${w*.16}z" fill="#fff" opacity=".07"/>`,
+ stel=x=>`<rect x="${x}" y="376" width="190" height="20" rx="6" fill="#0f1317"/>${[x+42,x+148].map(v=>`<circle cx="${v}" cy="394" r="22" fill="#0f1317"/><circle cx="${v}" cy="394" r="9" fill="#59636e"/>`).join('')}`,
+ romp='M-900 34H1330C1440 34 1500 120 1548 262Q1574 340 1572 352Q1570 376 1540 376H-900Z';
+ return `<defs><clipPath id="${id}"><path d="${romp}"/></clipPath></defs>
+ <g class="rijdt">${stel(1240)}${stel(640)}${stel(60)}<path d="${romp}" fill="#eef1f3"/><g clip-path="url(#${id})"><rect x="-900" y="34" width="2500" height="16" fill="#c9d0d6"/>
+ ${cs.map((c,i)=>`<rect x="-900" y="${262+i*52/cs.length}" width="2500" height="${52/cs.length+.5}" fill="${c}"/>`).join('')}<rect x="-900" y="352" width="2500" height="26" fill="#c9d0d6"/>
+ ${raam(-40,230)}${deur(230)}${raam(426,230)}${raam(676,230)}${deur(946)}${raam(1142,120)}
+ <path d="M1300 92H1352C1408 92 1448 138 1480 214H1312Q1300 214 1300 202Z" fill="${glas}"/><path d="M1372 94L1326 214H1356L1398 102Z" fill="#fff" opacity=".07"/><path d="M1500 318H1572V334H1512Q1500 334 1500 326Z" fill="#fff"/></g></g>`}
+const TALEN=Object.values(LANG).map(l=>l.c);
+const grote=(cs=TALEN)=>`<div class="groot" aria-hidden="true"><svg viewBox="0 0 1640 420" preserveAspectRatio="xMaxYMax slice">${metro(cs)}<path d="M-900 417H1640" stroke="#7b8590" stroke-width="5"/></svg></div>`;
+const icoon=()=>`<svg class="ico" viewBox="1180 -10 440 440" role="img" aria-label="App-icoon van Linea"><rect x="1180" y="-10" width="440" height="440" fill="#262c34"/>${metro(TALEN)}</svg>`;
+
+/* uitleg beginscherm */
+let toest=/android/i.test(navigator.userAgent)?'android':'iphone';
+const STAP={iphone:['Open deze pagina in Safari.','Tik op het deelicoon: een vierkantje met een pijl omhoog. Zie je het niet? Tik dan eerst op de drie puntjes.','Kies “Zet op beginscherm”. Staat er “Open als webapp”? Laat dat dan aan staan.','Tik op “Voeg toe”. De metro staat nu tussen je apps.'],
+ android:['Open deze pagina in Chrome.','Tik op de drie puntjes rechtsboven.','Kies “Toevoegen aan startscherm” of “App installeren”.','Bevestig je keuze. De metro staat nu tussen je apps.']};
+let terug='welkom';
+const V={
+welkom:()=>`<div class="wel on"><div class="in kop"><b>Linea</b></div>${grote()}
+ <div class="in"><h1>Welkom aan boord</h1><p>Leer een taal zoals je de metro neemt. Kies je lijnen, stap in en kom elke rit een halte verder.</p><div class="row"><button class="btn" data-a="go" data-v="pick">Stap in</button>${los()?'':'<button class="btn alt" data-a="go" data-v="thuis">Zet op je beginscherm</button>'}</div></div></div>`,
+thuis:()=>`<div class="top" style="--c:#4a5663;--ci:#fff"><div class="in"><h1>Op je beginscherm</h1><button data-a="go" data-v="${terug}">Terug</button></div></div><div class="in page nar" style="--c:#5f6d7b">
+ <div class="app">${icoon()}<p>Zo open je Linea als een gewone app, met een eigen icoon en zonder adresbalk.</p></div>
+ <div class="seg" role="group" aria-label="Kies je telefoon"><button data-a="toest" data-v="iphone" aria-pressed="${toest==='iphone'}">iPhone</button><button data-a="toest" data-v="android" aria-pressed="${toest==='android'}">Android</button></div>
+ <ol class="halte">${STAP[toest].map(t=>`<li>${t}</li>`).join('')}</ol>
+ <section class="card"><h2>Je voortgang staat op je telefoon</h2><p>Je lijnen, woorden en stempels worden opgeslagen op het apparaat waarop je leert. Je hebt dus geen account nodig.</p><p>Op een ander apparaat begin je opnieuw. Wis je de gegevens van je browser of verwijder je de app, dan is je voortgang weg. Bij Instellingen kun je een reservekopie bewaren.</p>${toest==='iphone'?'<p><strong>Zet de app het liefst op je beginscherm voordat je begint.</strong> Je iPhone neemt voortgang uit Safari niet mee naar de app.</p>':''}</section></div>`,
+pick:()=>`<div class="pick"><header><div class="in"><h1>Wat is de bestemming?</h1><p class="mut">Kies een taal. Elke taal heeft een eigen metronet.</p></div></header>
+ <div class="signs">${Object.entries(LANG).map(([k,l])=>`<button class="sign" data-a="lang" data-v="${k}" style="${col(l)}" ${af(k)?'':'disabled'}><svg viewBox="0 0 100 100" aria-hidden="true">${l.art}</svg><span class="in"><b lang="${k}">${l.city}</b><span class="tl">${vlag(k)}${l.nl}${af(k)?'':` ${soon}`}${S.net[k]?.ready?` · ${many(S.net[k].on.length,'lijn','lijnen')}`:''}</span></span></button>`).join('')}</div></div>`,
+lines:()=>{const n=net(),k=n.on.length;return top('Kies je metrolijnen')+
+ `<div class="in page nar">${n.ready?'':`<label class="name">Hoe heet je?<input id="nm" maxlength="30" autocomplete="given-name" placeholder="Je naam komt terug in de zinnen" value="${esc(S.name)}"></label>`}
+ <h2>Wat wil je leren?</h2><p class="mut" style="margin:4px 0 14px">Open een zone en zet aan wat je wilt leren. Je kunt dit later altijd wijzigen.</p>${ZONES.map((z,i)=>{const c=z.l.filter(l=>n.on.includes(l.id)).length;return `<details class="zone" data-z="${i}" ${openZ.has(i)?'open':''}><summary><h3>${z.t}</h3><span>${c?`${c} gekozen`:''}</span></summary><div>${z.l.map(l=>`<button class="tog" data-a="tog" data-v="${l.id}" aria-pressed="${n.on.includes(l.id)}" style="${col(l)}">${bul(l)}<div><b>${l.t}</b><small>${l.d}${full(l)?'':'. Binnenkort'}</small></div><span class="sw"></span></button>`).join('')}<button class="lnk" data-a="zone" data-v="${i}">${c===z.l.length?'Alles in deze zone uitzetten':'Hele zone kiezen'}</button></div></details>`}).join('')}</div>
+ <div class="foot"><div class="in"><span>${k?many(k,'lijn','lijnen')+' gekozen':'Kies minstens één lijn'}</span><button class="btn" data-a="go" data-v="${n.ready?'map':'pref'}" ${k?'':'disabled'}>${n.ready?'Klaar':'Verder'}</button></div></div>`},
+pref:()=>top('Hoe leer je graag?','<button data-a="go" data-v="lines">Terug</button>')+`<div class="in page nar">${prefs()}<p class="mut">Je kunt dit later altijd aanpassen bij Instellingen.</p></div><div class="foot"><div class="in"><span></span><button class="btn" data-a="open">Naar mijn metronet</button></div></div>`,
+home:()=>{const x=nextStop(),d=due().length,kn=known().length,s=streak(),t=day(),wd=(new Date().getDay()+6)%7;
+ const hero=x?`<section class="card hero" style="${col(x.l)}"><div><p class="ln">${bul(x.l)}${x.l.t}</p><h2>${x.l.s[x.i]}</h2>${full(x.l)?`<p>Rit ${rides(x.l,x.i)+1} van ${RIDES}</p>`:''}</div><div class="trip" aria-hidden="true">${x.l.s.map((_,i)=>`<i class="${stDone(x.l,i)?'d':i===x.i?'n':''}"></i>`).join('')}</div><button class="btn" data-a="les" data-v="${x.l.id}:${x.i}">Stap in</button></section>`
+ :`<section class="card hero" style="${colT()}"><div><h2>${onLines().some(full)?'Je hebt alles gehaald wat er nu is':'Je lijnen komen binnenkort'}</h2><p>${onLines().some(full)?'Nieuwe stations volgen. Herhaal ondertussen je woorden.':'Deze lijnen zijn nog in aanbouw. Kies er een bij die al rijdt, zoals M1, Eerste woorden.'}</p></div><button class="btn" data-a="go" data-v="lines">Lijnen kiezen</button></section>`;
+ return top(S.name.trim()?`Ciao, ${esc(S.name.trim())}`.replace('Ciao',{it:'Ciao',es:'Hola',fr:'Salut',de:'Hallo'}[S.lang]):L().city)+`<div class="in page today">${hero}
+ <section class="card"><h3>${kn?(d?many(d,'woord of zin','woorden en zinnen')+' om te herhalen':'Je bent bij met herhalen'):'Herhalen'}</h3><p class="mut">${kn?(d?'Een korte ronde houdt ze vers.':'Je mag altijd extra oefenen.'):'Na je eerste rit komen je woorden hier terug, net voordat je ze vergeet.'}</p>${kn?`<button class="btn ${d?'':'alt'}" data-a="rev">${d?'Herhaal nu':'Toch oefenen'}</button>`:''}</section>
+ ${S.pref.streak?`<section class="kaart" style="${colT()}"><header><h3>Rittenkaart</h3><span lang="${S.lang}">${L().city}</span></header>
+  <div class="vak">${['ma','di','wo','do','vr','za','zo'].map((n,i)=>{const dd=day(i-wd),y=S.days.includes(dd);return `<div class="${dd===t?'t':''}"><span>${n}</span>${y?`<svg viewBox="0 0 44 44" role="img" aria-label="geoefend" style="transform:rotate(${[-12,8,-6,11,-9,6,-14][i]}deg)"><circle cx="22" cy="22" r="20"/><circle cx="22" cy="22" r="16" class="d"/><text x="22" y="27">${+dd.slice(8)}</text></svg>`:`<b>${+dd.slice(8)}</b>`}</div>`}).join('')}</div>
+  <footer><strong>${s?many(s,'oefendag','oefendagen')+' in je reeks':'Je eerste stempel krijg je na een rit'}</strong><p>Twee dagen rust mag, dan loopt je reeks gewoon door.</p></footer></section>`:''}</div>`+nav()},
+map:()=>{const x=nextStop(),on=onLines(),nu=on.filter(full),st=on.filter(l=>!full(l));
+ const lijst=()=>`${nu.map(l=>{const g=l.s.filter((_,i)=>stDone(l,i)).length;return `<details class="strip" id="s-${l.id}" style="${col(l)}" ${l.id===(openL||(x?.l||nu[0]).id)?'open':''}><summary>${bul(l)}<div><h3>${l.t}</h3><small>${l.d}</small></div></summary><div class="stops">${l.s.map((s,i)=>{const nx=x&&x.l===l&&x.i===i,r=rides(l,i);return `<button class="stop${stDone(l,i)?' done':''}${nx?' nx':''}" data-a="les" data-v="${l.id}:${i}"><i></i><em>${s}${r&&r<RIDES?`<small>${r} van ${RIDES} ritten</small>`:''}</em>${nx?'<span>Stap in</span>':''}</button>`}).join('')}</div></details>`}).join('')}
+ ${st.length?`<section class="straks"><h2>Binnenkort</h2><p class="mut">Deze lijnen heb je gekozen. Ze gaan open zodra de lessen klaar zijn.</p>${st.map(l=>`<div id="s-${l.id}" style="${col(l)}">${bul(l)}<div><b>${l.t}</b><small>${l.d}</small></div></div>`).join('')}</section>`:''}`;
+ return top('Mijn lijnen','<button data-a="go" data-v="lines">Wijzigen</button>')+`<div class="in page nar" style="${colT()}"><div class="seg" role="group" aria-label="Weergave"><button data-a="wg" data-v="lijst" aria-pressed="${!kaart}">Lijst</button><button data-a="wg" data-v="kaart" aria-pressed="${kaart}">Kaart</button></div>
+ ${kaart?map('mapgo',1)+'<p class="mut" style="text-align:center;margin-top:14px">Grijze lijnen heb je niet gekozen. Tik op een lijn om hem te openen.</p>':lijst()}</div>`+nav()},
+words:()=>{const w=known(),d=due().length,c=LV.map((_,i)=>w.filter(x=>lvl(x.b)===i).length),m=Math.max(1,...c);
+ return top('Mijn woorden')+`<div class="in page nar" style="${colT()}">${w.length?`<section class="card"><h2>${many(w.length,'woord of zin','woorden en zinnen')} geleerd</h2><div class="lv">${LV.map((t,i)=>`<button data-a="wf" data-v="${i}" aria-pressed="${wf===i}"><span>${t}</span><span><u style="width:${100*c[i]/m}%"></u></span><span>${c[i]}</span></button>`).join('')}</div><button class="btn" data-a="rev">${d?`Herhaal ${Math.min(d,10)} ${d===1?'kaart':'kaarten'}`:'Oefen je zwakste woorden'}</button></section>
+ <label class="name" style="margin:24px 0 6px">Zoek een woord<input id="wq" type="search" autocomplete="off" value="${esc(wq)}"></label><div id="wl">${wordRows()}</div>`
+ :`<section class="card"><h2>Hier komt je woordenlijst</h2><p>Na elke rit zie je welke woorden je kent en hoe goed ze al zitten.</p><button class="btn" data-a="go" data-v="home">Naar je eerste rit</button></section>`}</div>`+nav()},
+set:()=>top('Instellingen')+`<div class="in page nar">${prefs()}<section class="q" style="${colT()}"><h2>Je reeks</h2><p class="mut">Je krijgt nooit meldingen of herinneringen over je reeks.</p><div class="ch">${opt('streak','1','Reeks tonen','Je ziet je oefendagen bij Vandaag',S.pref.streak)}${opt('streak','0','Reeks verbergen','Je oefent zonder te tellen',!S.pref.streak)}</div></section>
+ <section class="q"><label class="name">Je naam<input id="nm" maxlength="30" autocomplete="given-name" value="${esc(S.name)}"></label><h2 style="margin-bottom:12px">Je leert ${L().nl}</h2><button class="btn alt" data-a="go" data-v="pick">Andere taal kiezen</button></section>
+ <section class="q" id="kopie"><h2>Reservekopie</h2><p class="mut">Je voortgang staat alleen op dit apparaat. Bewaar een kopie als bestand, bijvoorbeeld als je een nieuwe telefoon krijgt.</p>${melding?`<p role="status"><strong>${melding}</strong></p>`:''}<div class="row"><button class="btn alt" data-a="bewaar">Kopie bewaren</button><button class="btn alt" data-a="kiesKopie">Kopie terugzetten</button></div><input type="file" id="kopief" accept=".json,application/json" hidden></section>
+ ${los()?'':`<section class="q"><h2>Linea op je beginscherm</h2><p class="mut">Open Linea als een gewone app, ook zonder internet.</p><button class="btn alt" data-a="go" data-v="thuis">Bekijk de uitleg</button></section>`}</div>`+nav(),
+les:()=>{const l=R.l,e=R.q[R.i],pc=Math.round(100*R.i/R.q.length);
+ return `<div class="les" style="${col(l)}"><div class="in ltop"><button class="x" data-a="go" data-v="${R.from}" aria-label="Les stoppen">×</button><div class="trk"><i style="width:${pc}%"></i><b style="left:${pc}%">${train(l,0,0)}</b></div></div><div class="ex"><div class="in">${e.k==='intro'?intro(e):E[e.k](e)}</div></div>
+ <div class="fb" id="fb"><div class="in"><button class="btn" id="main" data-a="${e.k==='intro'?'nxt':'chk'}" ${e.k==='intro'?'':'disabled'}>${e.k==='intro'?'Verder':'Controleer'}</button></div></div></div>`},
+vertrek:()=>`<button class="wel vertrek" data-a="gaan" style="${col(R.l)}"><span class="in kop">${bul(R.l)}<b>${R.l.t}</b></span>${grote([R.l.c])}<span class="in"><small>Volgend station</small><strong>${R.l.s[R.st]}</strong><span class="p">Een station bestaat uit ${RIDES} korte ritten.</span></span></button>`,
+end:()=>{const f=full(R.l),more=f&&R.k<RIDES-1,s=streak(),rev=R.l.rev;return `<div class="wel on" style="${col(R.l)}"><div class="in kop">${rev?'<b>Herhalen</b>':`${bul(R.l)}<b>${R.l.s[R.st]}</b>`}</div>${grote([R.l.c])}<div class="in"><h1 lang="${S.lang}">${L().done}</h1><p>${rev?`Je hebt ${many(R.n,'kaart','kaarten')} herhaald.`:more?`Rit ${R.k+1} van ${RIDES} gehaald.`:`Station gehaald.`} ${R.bad.size?`${many(R.bad.size,'woord of zin komt','woorden en zinnen komen')} morgen nog eens terug.`:'Alles in één keer goed.'}${S.pref.streak&&s>1?` Je reeks staat op ${s} oefendagen.`:''}</p><div class="row end">${more?`<button class="btn" data-a="les" data-v="${R.l.id}:${R.st}:${R.k+1}">Volgende rit</button>`:''}<button class="btn ${more?'alt':''}" data-a="go" data-v="${R.from}">Klaar</button></div></div></div>`}};
+
+/* ---------- Oefeningen: kiezen, bouwen of typen; h = op gehoor ---------- */
+const toks=s=>s.replace(/[.,!?¿¡]/g,'').split(/\s+/).filter(Boolean);
+const chars=()=>`<div class="row">${[...L().ch].map(c=>`<button class="chr" data-a="chr" data-v="${c}">${c}</button>`).join('')}</div>`;
+const field=`<textarea id="ans" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Jouw antwoord"></textarea>`;
+const hear=t=>S.pref.sound?`<div class="row"><button class="btn alt" data-a="say" data-v="${esc(t)}">Luister</button><button class="btn alt" data-a="slow" data-v="${esc(t)}">Langzaam</button></div>`:'';
+const ask=(e,t,h)=>e.h?`<p class="mut">${h}</p><h2>Wat hoor je?</h2>${hear(e.it.a[0])}<button class="lnk" data-a="deaf">Ik kan nu niet luisteren</button>`:`<p class="mut">${t}</p><h2>${esc(e.it.nl)}</h2>`;
+const opts=b=>`<div class="row">${b.map(w=>`<button class="tile" aria-pressed="false" lang="${S.lang}" data-a="opt" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+const intro=e=>`<p class="mut">${e.it.w?'Nieuw woord':'Nieuwe zin'}</p><div class="big"><b lang="${S.lang}">${esc(plain(e.it.a[0]))}</b><span>${esc(e.it.nl)}</span></div>${e.it.note?`<p>${esc(e.it.note)}</p>`:''}${hear(e.it.a[0])}`;
+const E={
+kiezen:e=>ask(e,`Kies het juiste antwoord in het ${L().nl}`,'Luister en kies')+opts(e.b),
+bouwen:e=>ask(e,`${e.let?'Leg de letters goed':'Bouw de zin'} in het ${L().nl}`,e.let?'Luister en leg de letters goed':'Luister en bouw de zin')+`<div class="row line ${e.let?'let':''}" id="ln"></div><div class="row ${e.let?'let':''}" id="bk">${e.b.map((w,i)=>`<button class="tile" lang="${S.lang}" data-a="tile" data-v="${i}">${esc(w)}</button>`).join('')}</div>`,
+typen:e=>ask(e,`Typ in het ${L().nl}`,'Luister en typ')+field+chars()};
+let R=null;
+/* maakt een oefening; pool = andere kaarten voor de foute antwoorden */
+function mk(it,k,pool,h){const e={k,it,h};
+ const others=mix([...pool].filter(y=>y.k!==it.k&&y.nl!==it.nl)),a=plain(it.a[0]);
+ if(k==='kiezen')e.b=mix([a,...[...new Set(others.filter(y=>y.w===it.w).map(y=>plain(y.a[0])))].filter(w=>!it.a.includes(w)).slice(0,it.w?3:2)]);
+ if(k==='bouwen'){const t=toks(a);
+  if(it.w||t.length<2){e.let=1;e.b=mix([...a.replace(/[\s.,!?¿¡]/g,'')])}
+  else{const h=new Set(t.map(w=>w.toLowerCase()));e.b=mix([...t,...others.filter(y=>!y.w).flatMap(y=>toks(plain(y.a[0]))).filter(w=>!h.has(w.toLowerCase())&&h.add(w.toLowerCase())).slice(0,3)])}}
+ return e}
+const hows=()=>['kiezen','bouwen','typen'].filter(h=>S.pref.how.includes(h));
+function begin(o){R={i:0,ch:[],bad:new Set(),seen:new Set(),from:S.view==='end'?R.from:S.view==='map'||S.view==='words'?S.view:'home',...o};const eerst=!o.l.rev&&!o.l.s.some((_,i)=>rides(o.l,i))&&!net().gezien?.includes(o.l.id)&&!matchMedia('(prefers-reduced-motion:reduce)').matches;S.view=eerst?'vertrek':'les';draw();scrollTo(0,0);if(eerst){(net().gezien??=[]).push(o.l.id);save();const r=R;setTimeout(()=>{if(R===r&&S.view==='vertrek')A.gaan()},2600)}}
+function start(v){const [id,si,kk]=v.split(':'),l=LINES.find(x=>x.id===id),st=+si,k=kk?+kk:rides(l,st)%RIDES,its=lesson(l,st,k),q=[],hs=hows(),snd=canHear();
+ const pool=full(l)?full(l)[st].map(x=>item(x[1],x[0],x[2])):its,only=full(l)&&S.pref.what==='zinnen';
+ /* eerst elk nieuw item met de makkelijkste vorm, daarna alles door elkaar met de moeilijkste; met geluid is een deel op gehoor */
+ its.forEach(it=>{q.push({k:'intro',it});(only?hs:hs.slice(0,1)).forEach(h=>q.push(mk(it,h,pool)))});
+ mix(its).forEach((it,i)=>q.push(mk(it,hs.at(i%3===2?Math.max(-hs.length,-2):-1),pool,snd&&i%2===1)));
+ begin({l,st,k,q})}
+function review(){const d=due(),w=(d.length?d:known()).sort((a,b)=>a.b-b.b||(a.d<b.d?-1:1)).slice(0,10),hs=hows(),snd=canHear(),pool=[...dict().values()];if(!w.length)return;
+ begin({l:{rev:1,c:L().c,ci:L().ci},st:0,k:0,n:w.length,q:mix(w).map((x,i)=>mk(x.t,x.b<2?hs[0]:hs.at(i%3===2?0:-1),pool,snd&&i%3===1))})}
+
+const norm=s=>s.toLowerCase().replace(/[’`´]/g,"'").replace(/[.,!?¿¡;:]/g,' ').replace(/\s+/g,' ').trim();
+const bare=s=>norm(s).replace(/ß/g,'ss').replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
+function check(){const e=R.q[R.i],right=e.it.a.map(plain);
+ const x=e.k==='bouwen'?R.ch.map(i=>e.b[i]).join(e.let?'':' '):e.k==='kiezen'?R.opt:$('#ans').value;
+ if(!x||!norm(x))return;
+ const sq=s=>e.let?norm(s).replace(/ /g,''):norm(s);
+ let ok=right.some(a=>sq(a)===sq(x)),note='';
+ if(!ok&&e.k==='typen'){const art=s=>norm(s).replace(/^(il|lo|la|i|gli|le|un|uno|una) |^(l|un)'/,''),z=e.it.w&&right.find(a=>art(a)!==norm(a)&&bare(art(a))===bare(x)),h=right.find(a=>bare(a)===bare(x)),t=right.find(a=>a.length>9&&lev(bare(a),bare(x))===1);
+  if(z){ok=true;note='Leer het lidwoord erbij: '+z}else if(h){ok=true;note='Let op de accenten: '+h}else if(t){ok=true;note='Kleine typfout. Juist is: '+t}}
+ const n=net(),k=e.it.k;R.seen.add(k);
+ if(!ok){if(!R.bad.has(k)){const o=n.srs[k];n.srs[k]={b:Math.max(1,(o?.b||1)-1),d:day(1)};R.bad.add(k);save()}R.q.push({...e})}
+ $$('.ex button:not([data-a=say]):not([data-a=slow]),.ex textarea').forEach(b=>b.disabled=true);
+ const full=plain(e.it.a[0]),f=$('#fb');f.className='fb '+(ok?'ok':'bad');
+ f.innerHTML=`<div class="in"><div class="msg" role="status"><h3>${ok?'Goed!':'Nog niet goed'}</h3><p>${esc(ok?note||full:'Juist is: '+full)}</p>${e.h?`<p>${esc(e.it.nl)}</p>`:''}</div><button class="btn" id="main" data-a="nxt">Verder</button></div>`;
+ $('#main').focus();if(!e.h||!ok)speak(full)}
+function next(){R.i++;R.ch=[];R.opt=null;
+ if(R.i>=R.q.length){const n=net();
+  for(const k of R.seen)if(!R.bad.has(k)){const o=n.srs[k];if(!o||o.d<=day()||!R.l.rev){const b=!o?1:o.d<=day()?Math.min(6,o.b+1):o.b;n.srs[k]={b,d:o&&o.d>day()?o.d:day([1,2,4,8,16,32][b-1])}}}
+  if(!S.days.includes(day()))S.days.push(day());
+  if(!R.l.rev){if(full(R.l)){const y=R.l.id+':'+R.st;n.rides[y]=Math.max(n.rides[y]||0,R.k+1)}else if(!n.done.includes(R.l.id))n.done.push(R.l.id)}
+  S.view='end'}draw()}
+function tiles(){const e=R.q[R.i];$('#ln').innerHTML=R.ch.map(i=>`<button class="tile" lang="${S.lang}" data-a="untile" data-v="${i}">${esc(e.b[i])}</button>`).join('');
+ $$('#bk .tile').forEach((b,i)=>b.classList.toggle('used',R.ch.includes(i)));$('#main').disabled=!R.ch.length}
+
+function draw(){if(['les','end','vertrek'].includes(S.view)&&!R)S.view='home';if(!S.lang&&!['welkom','thuis'].includes(S.view))S.view='pick';
+ save();app.innerHTML=V[S.view]();app.style.height=['pick','end','welkom','vertrek'].includes(S.view)?'100%':'';
+ if(S.view==='les'){const e=R.q[R.i];if(e.k==='intro'||e.h)speak(e.it.a[0]);$('#ans')?.focus()}}
+const keep=(f,q)=>{const y=scrollY;f();draw();scrollTo(0,y);if(q)$(q)?.focus({preventScroll:true})};
+/* staat de app al op het beginscherm? */
+const los=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+/* reservekopie: alle voortgang als bestand, en weer terug */
+let melding='';
+const klopt=o=>o&&typeof o==='object'&&o.net&&typeof o.net==='object'&&!Array.isArray(o.net)&&Array.isArray(o.days)&&Object.entries(o.net).every(([k,n])=>LANG[k]&&n&&Array.isArray(n.on)&&(!n.rides||Object.values(n.rides).every(Number.isFinite))&&(!n.srs||Object.values(n.srs).every(x=>x&&Number.isFinite(x.b)&&/^\d{4}-\d\d-\d\d$/.test(x.d))));
+async function bewaar(){const f=new File([JSON.stringify({app:'linea',...S,view:'home'})],`linea-voortgang-${day()}.json`,{type:'application/json'});
+ try{if(los()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
+async function herstel(f){try{const o=JSON.parse(await f.text());if(!klopt(o))throw 0;
+  if((S.days.length||Object.keys(S.net).length)&&!confirm('Je voortgang op dit apparaat wordt vervangen door de reservekopie. Doorgaan?'))return;
+  S={name:String(o.name||'').slice(0,30),lang:af(o.lang)?o.lang:null,view:'set',net:o.net,days:o.days.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)),pref:{...S.pref,...o.pref}};
+  if(!Array.isArray(S.pref.how)||!S.pref.how.length)S.pref.how=['kiezen','bouwen','typen'];melding='Je voortgang is teruggezet.'}
+ catch(e){melding='Dit bestand is geen reservekopie van Linea.'}
+ draw();$('#kopie')?.scrollIntoView({block:'center'});melding=''}
+const A={
+ bewaar,kiesKopie:()=>$('#kopief').click(),
+ lang:v=>{S.lang=v;wf=-1;wq='';A.go(net().ready?'home':'lines')},
+ go:v=>{hush();if(v==='thuis')terug=S.view;S.view=v;draw();scrollTo(0,0)},
+ tog:(v,b)=>keep(()=>{const n=net();n.on=n.on.includes(v)?n.on.filter(x=>x!==v):[...n.on,v]},b.closest('.tog')&&`.tog[data-v="${v}"]`),
+ zone:v=>keep(()=>{const n=net(),ids=ZONES[v].l.map(l=>l.id),a=ids.every(i=>n.on.includes(i));n.on=n.on.filter(i=>!ids.includes(i));if(!a)n.on.push(...ids)},`.zone .lnk[data-v="${v}"]`),
+ pref:v=>keep(()=>{const [k,x]=v.split(':'),p=S.pref;if(k==='how'){const h=p.how.includes(x)?p.how.filter(y=>y!==x):[...p.how,x];if(h.length)p.how=h}else p[k]=k==='what'?x:x==='1';if(v==='sound:1')speak({it:'Ciao!',es:'¡Hola!',fr:'Bonjour !',de:'Hallo!'}[S.lang])},`[data-v="${v}"]`),
+ open:()=>{net().ready=1;A.go('home')},
+ mapgo:v=>{if(!net().on.includes(v)){openZ.add(LINES.find(l=>l.id===v).z);return A.go('lines')}kaart=false;openL=v;draw();$('#s-'+v).scrollIntoView({block:'center'})},
+ wg:v=>keep(()=>{kaart=v==='kaart'},`.seg [data-v="${v}"]`),
+ toest:v=>keep(()=>{toest=v},`.seg [data-v="${v}"]`),
+ wf:v=>keep(()=>{wf=wf===+v?-1:+v},`.lv [data-v="${v}"]`),
+ gaan:()=>{S.view='les';draw()},
+ les:start,rev:review,nxt:next,chk:check,say:t=>speak(t),slow:t=>speak(t,1),
+ deaf:()=>{R.q.slice(R.i).forEach(e=>e.h=false);R.ch=[];R.opt=null;hush();draw()},
+ tile:v=>{const e=R.q[R.i];R.ch.push(+v);tiles();if(!e.let&&!e.h)speak(e.b[v])},untile:v=>{R.ch=R.ch.filter(i=>i!==+v);tiles()},
+ opt:(v,b)=>{R.opt=v;$$('.ex .tile').forEach(t=>t.setAttribute('aria-pressed',t===b));$('#main').disabled=false},
+ chr:v=>{const t=$('#ans');t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.focus();$('#main').disabled=false}};
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v,b)});
+app.addEventListener('toggle',ev=>{const z=ev.target.dataset?.z;if(z!=null)ev.target.open?openZ.add(+z):openZ.delete(+z)},true);
+app.addEventListener('change',ev=>{if(ev.target.id==='kopief'&&ev.target.files[0])herstel(ev.target.files[0])});
+app.addEventListener('input',ev=>{const t=ev.target;if(t.id==='nm'){S.name=t.value;save()}if(t.id==='ans')$('#main').disabled=!t.value.trim();if(t.id==='wq'){wq=t.value;$('#wl').innerHTML=wordRows()}});
+app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
+try{speechSynthesis.getVoices()}catch(e){}
+/* #welkom toont het welkomstscherm ook aan wie al begonnen is */
+const hash=()=>{if(location.hash==='#welkom')S.view='welkom'};
+addEventListener('hashchange',()=>{hash();draw()});hash();draw();
+/* offline werken en voortgang niet laten opruimen door de browser */
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+}
