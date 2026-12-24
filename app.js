@@ -61,15 +61,24 @@ const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
 function speak(t,slow){if(!S.pref.sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(plain(t));u.lang=L().code;const v=voice();if(v)u.voice=v;u.rate=slow?.6:.92;speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- Kaart ---------- */
-function map(act,all){const n=net(),H=122,zs=ZONES.map((z,i)=>({z,i})).filter(o=>all||o.z.l.some(l=>n.on.includes(l.id)));
- return `<svg class="map" preserveAspectRatio="xMidYMin" viewBox="0 0 360 ${zs.length*H}" role="group" aria-label="Metrokaart per zone">${zs.map((o,k)=>`<rect y="${k*H}" width="360" height="${H}" fill="${k%2?'var(--bg)':'var(--soft)'}"/>`).join('')}
- ${zs.length>1?`<path d="M180 72V${(zs.length-1)*H+72}" stroke="var(--mut)" stroke-width="5"/>`:''}${zs.map((o,k)=>{const y=k*H+72;
- return `<text x="10" y="${k*H+19}" style="font-weight:800">${o.i+1}. ${o.z.t}</text>`+o.z.l.map((l,j)=>{const on=n.on.includes(l.id);if(!on&&!all)return '';
-  const c=on?l.c:'var(--off)',d=j%2?1:-1,ly=y+(j>1?28:-18),X=v=>180+d*v,p=`M180 ${y}L${X(Math.abs(ly-y))} ${ly}H${X(150)}`;
-  return `<g class="${on?'':'off'}" data-a="${act}" data-v="${l.id}"><rect x="${d<0?0:184}" y="${ly-22}" width="176" height="40" fill="transparent"/><path class="l" d="${p}" stroke="${c}"/>${
-  [46,66,86,106,126].map((v,i)=>`<circle cx="${X(v)}" cy="${ly}" r="4.6" fill="${stDone(l,i)?D:'#fff'}" stroke="${c}" stroke-width="1.5"/>`).join('')}
-  <rect x="${X(156)-17}" y="${ly-12}" width="34" height="24" rx="6" fill="${c}"/><text x="${X(156)}" y="${ly+4.5}" text-anchor="middle" style="font-weight:800;fill:${on?l.ci:'var(--ink)'}">${no(l)}</text>
-  <text class="n" x="${X(135)}" y="${ly-9}" text-anchor="${d<0?'start':'end'}" style="font-size:${l.t.length>16?11:12}px">${l.t}</text></g>`}).join('')+`<circle cx="180" cy="${y}" r="10" fill="var(--bg)" stroke="var(--mut)" stroke-width="4"/>`}).join('')}</svg>`}
+/* Elke zone heeft een overstapstation waar de vier lijnen naast elkaar doorheen rijden; aan de eindpunten stap je over naar de volgende zone. */
+const bocht=(p,r=9)=>p.reduce((d,b,i)=>{const a=p[i-1],c=p[i+1];if(!a)return 'M'+b;if(!c)return d+'L'+b;
+ const naar=q=>{const x=q[0]-b[0],y=q[1]-b[1],l=Math.hypot(x,y),t=Math.min(r,l/2)/l;return[b[0]+x*t,b[1]+y*t].map(v=>v.toFixed(1))};return d+`L${naar(a)}Q${b} ${naar(c)}`},'');
+function lijn(z,j){const H=160,T=z*H+14,m=[176,192,166,188,178][z],links=j<2,op=j%2,s=links?1:-1,X=v=>links?v:360-v,
+ x=m+[4,-12,-4,12][links?op:2+op],y=T+(op?98:34),hub=T+66,uit=op?T-8:T+138,eind=[292,268,300,276,290][z-op]||286,
+ ex=links?eind:360-eind,schuin=Math.abs(x-X(140)),in1=y+(op?-schuin:schuin);
+ const p=[[X(20),y],[X(140),y],[x,in1],[x,uit+(op?14:-14)],[x+s*14,uit],[ex,uit]];
+ return{p,y,links,op,st:[[X(54),y],[X(112),y],[x,hub],[x+s*42,uit],[ex,uit]],hub:[m,hub],eind:[ex,uit]}}
+function map(act){const n=net(),nx=nextStop(),alle=LINES.map((l,i)=>({l,i,on:n.on.includes(l.id),g:lijn(l.z,i%4)})).sort((a,b)=>a.on-b.on);
+ const over=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
+ const naam=({l,i,on,g})=>{const x=g.links?12:348;return `<g class="${on?'':'off'}" data-a="${act}" data-v="${l.id}" role="button" tabindex="0" aria-label="${no(l)}, ${l.t}${on?'':', niet gekozen'}"><rect x="${g.links?0:200}" y="${g.y-(g.op?16:32)}" width="160" height="48" fill="transparent"/><rect x="${g.links?8:318}" y="${g.y-11}" width="34" height="22" rx="6" fill="${on?l.c:'var(--grijs)'}"/><text x="${g.links?25:335}" y="${g.y+4.5}" text-anchor="middle" style="fill:${on?l.ci:'var(--ink)'};font-weight:800;font-size:12.5px;stroke:none">${no(l)}</text>
+  <text class="n" x="${x}" y="${g.y+(g.op?26:-17)}" text-anchor="${g.links?'start':'end'}">${l.t}</text></g>`};
+ return `<svg class="map" viewBox="0 -20 360 850" role="group" aria-label="Metrokaart van ${L().city}">${plattegrond(S.lang)}
+ ${alle.map(({l,on,g})=>`<path class="rand" d="${bocht(g.p)}"/><path class="l${on?'':' uit'}" d="${bocht(g.p)}" stroke="${on?l.c:'var(--grijs)'}"/>`).join('')}
+ ${ZONES.map((_,z)=>{const h=lijn(z,0).hub;return over(h[0],h[1],40,16)}).join('')}
+ ${[0,1,2,3].flatMap(z=>[0,2].map(j=>{const e=lijn(z,j).eind;return over(e[0],e[1]+7,16,30)})).join('')}
+ ${alle.map(({l,on,g})=>g.st.map(([x,y],i)=>i===2&&!on?'':`${nx&&nx.l===l&&nx.i===i?`<circle cx="${x}" cy="${y}" r="10" fill="${l.c}" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="${i===2?3.4:5}" fill="${stDone(l,i)?'var(--ink)':'var(--bg)'}" stroke="${on?l.c:'var(--grijs)'}" stroke-width="2.6"/>`).join('')).join('')}
+ ${alle.map(naam).join('')}</svg>`}
 
 /* ---------- De metro: een kop met lijnnummer en een wagon per rit; gehaalde ritten kleuren in ---------- */
 function train(l,done,n=RIDES){const G=128,h=n*G,g='#39434f',
@@ -155,7 +164,7 @@ map:()=>{const x=nextStop(),on=onLines(),nu=on.filter(full),st=on.filter(l=>!ful
  ${st.length?`<section class="straks"><h2>Binnenkort</h2><p class="mut">Deze lijnen heb je gekozen. Ze gaan open zodra de lessen klaar zijn.</p>${st.map(l=>`<div id="s-${l.id}" style="${col(l)}">${bul(l)}<div><b>${l.t}</b><small>${l.d}</small></div></div>`).join('')}</section>`:''}`;
  return top('Mijn lijnen')+`<div class="in page nar" style="${colT()}"><div class="seg" role="group" aria-label="Weergave"><button data-a="wg" data-v="lijst" aria-pressed="${!kaart}">Lijst</button><button data-a="wg" data-v="kaart" aria-pressed="${kaart}">Kaart</button></div>
  <div class="acties">${on.length>1?'<button data-a="go" data-v="volg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg>Volgorde aanpassen</button>':''}<button data-a="go" data-v="lines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Lijnen kiezen</button></div>
- ${kaart?map('mapgo',1)+'<p class="mut" style="text-align:center;margin-top:14px">Grijze lijnen heb je niet gekozen. Tik op een lijn om hem te openen.</p>':lijst()}</div>`+nav()},
+ ${kaart?map('mapgo')+'<p class="mut" style="text-align:center;margin-top:14px">Tik op een lijn om hem te openen. Grijze lijnen heb je niet gekozen, donkere stations heb je gehaald.</p>':lijst()}</div>`+nav()},
 volg:()=>{const on=onLines(),pijl=(l,i,d)=>`<button class="pijl" data-a="schuif" data-v="${l.id}:${d}" aria-label="${l.t} ${d<0?'omhoog':'omlaag'}" ${on[i+d]?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6'}"/></svg></button>`;
  return top('Volgorde','<button data-a="go" data-v="map">Klaar</button>')+`<div class="in page nar"><p class="mut">De bovenste lijn komt het eerst. Bij Vandaag stap je steeds in op de eerste lijn die nog niet af is.</p>
  <ol class="volg">${on.map((l,i)=>`<li data-id="${l.id}"><span class="greep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>${bul(l)}<div><b>${l.t}</b>${full(l)?'':'<small>Binnenkort</small>'}</div>${pijl(l,i,-1)}${pijl(l,i,1)}</li>`).join('')}</ol>
@@ -347,7 +356,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&!b
 app.addEventListener('toggle',ev=>{const z=ev.target.dataset?.z;if(z!=null)ev.target.open?openZ.add(+z):openZ.delete(+z)},true);
 app.addEventListener('change',ev=>{if(ev.target.id==='mt')meldTijd(ev.target.value);if(ev.target.id==='kopief'&&ev.target.files[0])herstel(ev.target.files[0])});
 app.addEventListener('input',ev=>{const t=ev.target;if(t.id==='nm'){S.name=t.value;save()}if(t.id==='ans')$('#main').disabled=!t.value.trim();if(t.id==='wq'){wq=t.value;$('#wl').innerHTML=wordRows()}});
-app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
+app.addEventListener('keydown',ev=>{const mg=ev.target.closest('.map g[data-a]');if(mg&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();A[mg.dataset.a](mg.dataset.v,mg)}if(ev.key==='Enter'&&ev.target.id==='ans'){ev.preventDefault();if(ev.target.value.trim())check()}});
 try{speechSynthesis.getVoices()}catch(e){}
 /* #welkom toont het welkomstscherm ook aan wie al begonnen is */
 const hash=()=>{if(location.hash==='#welkom')S.view='welkom'};

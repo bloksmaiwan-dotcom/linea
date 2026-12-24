@@ -33,12 +33,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 .top .flag{padding:0 0 0 2px;box-shadow:none;width:38px;display:grid;place-items:center}.flag svg{width:36px;height:24px;border-radius:5px;display:block}
 .page{padding-block:22px 170px}.page.nar{max-width:680px}
-.cols{display:grid;gap:14px 48px;padding-block:20px 170px}
-@media(min-width:820px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .map{position:sticky;top:16px;max-height:calc(100vh - 180px)}}
-.map{width:100%;max-width:500px;margin:auto;display:block;align-self:start}
-.map text{font:700 13px Archivo,Arial,sans-serif;fill:var(--ink)}
+:root{--grijs:light-dark(#a9b2bb,#66727e)}
+.map{width:100%;max-width:560px;margin:auto;display:block;background:light-dark(#f7f8f9,#1b2127);border-radius:16px}
+.map text{font:700 11.5px Archivo,Arial,sans-serif;fill:var(--ink)}
+.map text.n{paint-order:stroke;stroke:light-dark(#f7f8f9,#1b2127);stroke-width:4px;stroke-linejoin:round}
 .map .off text.n{fill:var(--mut)}.map g[data-a]{cursor:pointer}
-.map path.l{fill:none;stroke-width:9;stroke-linejoin:round;stroke-linecap:round;transition:stroke .25s}
+.map path.l{fill:none;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}.map path.l.uit{stroke-width:5}
+.map path.rand{fill:none;stroke:light-dark(#f7f8f9,#1b2127);stroke-width:10;stroke-linejoin:round}
+.stad path{fill:none;stroke:light-dark(#d2d8dd,#38434d);stroke-linejoin:round}.stad .klein{stroke-width:.8}.stad .weg{stroke-width:3}
+.stad .water{stroke:light-dark(#c1cbd4,#40505f);stroke-width:8;stroke-linecap:round}.stad .park{fill:light-dark(#dfe4e8,#2b353e);stroke:none}.stad .blok{fill:light-dark(#b9c1c9,#52606d);stroke:none}.stad .spoorweg{stroke-width:1.6;stroke-dasharray:5 3}
 .name{display:grid;gap:6px;margin-bottom:22px;font-weight:700}
 input,textarea{font:600 18px/1.4 Archivo,Arial,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--mut);border-radius:10px;padding:11px 13px;width:100%}
 .zh button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--soft);font-weight:700;font-size:15px}
