@@ -11,7 +11,7 @@ const KEY='linea';
 let S={name:'',lang:null,view:'welkom',net:{},days:[]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 S.pref=Object.assign({what:'beide',how:['kiezen','bouwen','typen'],sound:true,streak:true},S.pref);
-if(!['welkom','thuis','pick','lines','pref','home','map','words','set'].includes(S.view))S.view='home';
+if(!['welkom','thuis','pick','lines','pref','home','map','volg','words','set'].includes(S.view))S.view='home';
 if(S.lang&&!af(S.lang))S.lang=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const net=()=>{const n=S.net[S.lang]||(S.net[S.lang]={on:['basis']});n.done=n.done||[];n.rides=n.rides||{};n.srs=n.srs||{};return n};
@@ -87,13 +87,14 @@ function depot(){const x=nextStop();if(!x)return `<div class="spoor"><div class=
 /* ---------- Bouwstenen ---------- */
 const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/></svg>';
 const TABS=[['home','Vandaag','<path d="M6 4h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2zM4 11h16M8 21l2-3M16 21l-2-3"/>'],['map','Lijnen','<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V13l5 5h4.5"/>'],['words','Woorden','<path d="M4 5h10a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3zM8 10h5M8 14h5M20 8v12"/>'],['set','Instellingen','<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
-const nav=()=>`<nav class="nav" style="${colT()}" aria-label="Hoofdmenu">${depot()}<div class="in tabs">${TABS.map(([v,t,i])=>`<button data-a="go" data-v="${v}" ${S.view===v?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${t}</button>`).join('')}</div></nav>`;
+const nav=()=>`<nav class="nav" style="${colT()}" aria-label="Hoofdmenu">${depot()}<div class="in tabs">${TABS.map(([v,t,i])=>`<button data-a="go" data-v="${v}" ${(S.view==='volg'?'map':S.view)===v?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${t}</button>`).join('')}</div></nav>`;
 /* vlag: [kleur, x, y, breedte, hoogte] op 30 x 20 */
 const FLAG={it:[['#008c45',0,0,10,20],['#fff',10,0,10,20],['#cd212a',20,0,10,20]],es:[['#aa151b',0,0,30,20],['#f1bf00',0,5,30,10]],fr:[['#002654',0,0,10,20],['#fff',10,0,10,20],['#ce1126',20,0,10,20]],de:[['#000',0,0,30,7],['#d00',0,6.67,30,7],['#ffce00',0,13.33,30,6.67]]};
 const vlag=k=>`<svg class="vl" viewBox="0 0 30 20" aria-hidden="true">${FLAG[k].map(([c,x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`).join('')}</svg>`;
 const flag=()=>`<button class="flag" data-a="go" data-v="pick" aria-label="Je leert ${L().nl}. Andere taal kiezen">${vlag(S.lang)}</button>`;
 const top=(t,b='')=>`<div class="top" style="${colT()}"><div class="in"><h1>${t}</h1>${b}${flag()}</div></div>`;
-const onLines=()=>LINES.filter(l=>net().on.includes(l.id));
+/* gekozen lijnen: in eigen volgorde als die is ingesteld, anders in de volgorde van het net */
+const onLines=()=>{const n=net();return n.eigen?n.on.map(id=>LINES.find(l=>l.id===id)).filter(Boolean):LINES.filter(l=>n.on.includes(l.id))};
 function nextStop(){for(const l of onLines()){const i=l.s.findIndex((_,i)=>has(l,i)&&!stDone(l,i));if(i>=0)return{l,i}}}
 const many=(n,a,b)=>`${n} ${n===1?a:b}`;
 const opt=(k,v,t,d,on)=>`<button data-a="pref" data-v="${k}:${v}" aria-pressed="${on}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`;
@@ -150,10 +151,14 @@ home:()=>{const x=nextStop(),d=due().length,kn=known().length,s=streak(),t=day()
   <div class="vak">${['ma','di','wo','do','vr','za','zo'].map((n,i)=>{const dd=day(i-wd),y=S.days.includes(dd);return `<div class="${dd===t?'t':''}"><span>${n}</span>${y?`<svg viewBox="0 0 44 44" role="img" aria-label="geoefend" style="transform:rotate(${[-12,8,-6,11,-9,6,-14][i]}deg)"><circle cx="22" cy="22" r="20"/><circle cx="22" cy="22" r="16" class="d"/><text x="22" y="27">${+dd.slice(8)}</text></svg>`:`<b>${+dd.slice(8)}</b>`}</div>`}).join('')}</div>
   <footer><strong>${s?many(s,'oefendag','oefendagen')+' in je reeks':'Je eerste stempel krijg je na een rit'}</strong><p>Twee dagen rust mag, dan loopt je reeks gewoon door.</p></footer></section>`:''}</div>`+nav()},
 map:()=>{const x=nextStop(),on=onLines(),nu=on.filter(full),st=on.filter(l=>!full(l));
- const lijst=()=>`${nu.map(l=>{const g=l.s.filter((_,i)=>stDone(l,i)).length;return `<details class="strip" id="s-${l.id}" style="${col(l)}" ${l.id===(openL||(x?.l||nu[0]).id)?'open':''}><summary>${bul(l)}<div><h3>${l.t}</h3><small>${l.d}</small></div></summary><div class="stops">${l.s.map((s,i)=>{const nx=x&&x.l===l&&x.i===i,r=rides(l,i);return `<button class="stop${stDone(l,i)?' done':''}${nx?' nx':''}" data-a="les" data-v="${l.id}:${i}"><i></i><em>${s}${r&&r<RIDES?`<small>${r} van ${RIDES} ritten</small>`:''}</em>${nx?'<span>Stap in</span>':''}</button>`}).join('')}</div></details>`}).join('')}
+ const lijst=()=>`${on.length>1?'<button class="lnk vk" data-a="go" data-v="volg">Volgorde aanpassen</button>':''}${nu.map(l=>{const g=l.s.filter((_,i)=>stDone(l,i)).length;return `<details class="strip" id="s-${l.id}" style="${col(l)}" ${l.id===(openL||(x?.l||nu[0]).id)?'open':''}><summary>${bul(l)}<div><h3>${l.t}</h3><small>${l.d}</small></div></summary><div class="stops">${l.s.map((s,i)=>{const nx=x&&x.l===l&&x.i===i,r=rides(l,i);return `<button class="stop${stDone(l,i)?' done':''}${nx?' nx':''}" data-a="les" data-v="${l.id}:${i}"><i></i><em>${s}${r&&r<RIDES?`<small>${r} van ${RIDES} ritten</small>`:''}</em>${nx?'<span>Stap in</span>':''}</button>`}).join('')}</div></details>`}).join('')}
  ${st.length?`<section class="straks"><h2>Binnenkort</h2><p class="mut">Deze lijnen heb je gekozen. Ze gaan open zodra de lessen klaar zijn.</p>${st.map(l=>`<div id="s-${l.id}" style="${col(l)}">${bul(l)}<div><b>${l.t}</b><small>${l.d}</small></div></div>`).join('')}</section>`:''}`;
  return top('Mijn lijnen','<button data-a="go" data-v="lines">Wijzigen</button>')+`<div class="in page nar" style="${colT()}"><div class="seg" role="group" aria-label="Weergave"><button data-a="wg" data-v="lijst" aria-pressed="${!kaart}">Lijst</button><button data-a="wg" data-v="kaart" aria-pressed="${kaart}">Kaart</button></div>
  ${kaart?map('mapgo',1)+'<p class="mut" style="text-align:center;margin-top:14px">Grijze lijnen heb je niet gekozen. Tik op een lijn om hem te openen.</p>':lijst()}</div>`+nav()},
+volg:()=>{const on=onLines(),pijl=(l,i,d)=>`<button class="pijl" data-a="schuif" data-v="${l.id}:${d}" aria-label="${l.t} ${d<0?'omhoog':'omlaag'}" ${on[i+d]?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6'}"/></svg></button>`;
+ return top('Volgorde','<button data-a="go" data-v="map">Klaar</button>')+`<div class="in page nar"><p class="mut">De bovenste lijn komt het eerst. Bij Vandaag stap je steeds in op de eerste lijn die nog niet af is.</p>
+ <ol class="volg">${on.map((l,i)=>`<li data-id="${l.id}"><span class="greep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>${bul(l)}<div><b>${l.t}</b>${full(l)?'':'<small>Binnenkort</small>'}</div>${pijl(l,i,-1)}${pijl(l,i,1)}</li>`).join('')}</ol>
+ ${net().eigen?'<button class="lnk" data-a="gewoon">Terug naar de standaardvolgorde</button>':''}<p role="status" class="stil" id="vs"></p></div>`+nav()},
 words:()=>{const w=known(),d=due().length,c=LV.map((_,i)=>w.filter(x=>lvl(x.b)===i).length),m=Math.max(1,...c);
  return top('Mijn woorden')+`<div class="in page nar" style="${colT()}">${w.length?`<section class="card"><h2>${many(w.length,'woord of zin','woorden en zinnen')} geleerd</h2><div class="lv">${LV.map((t,i)=>`<button data-a="wf" data-v="${i}" aria-pressed="${wf===i}"><span>${t}</span><span><u style="width:${100*c[i]/m}%"></u></span><span>${c[i]}</span></button>`).join('')}</div><button class="btn" data-a="rev">${d?`Herhaal ${Math.min(d,10)} ${d===1?'kaart':'kaarten'}`:'Oefen je zwakste woorden'}</button></section>
  <label class="name" style="margin:24px 0 6px">Zoek een woord<input id="wq" type="search" autocomplete="off" value="${esc(wq)}"></label><div id="wl">${wordRows()}</div>`
@@ -301,7 +306,24 @@ function reactie(plek){const d=document.createElement('dialog');d.className='re'
    d.innerHTML='<h2 id="reh" tabindex="-1">Bedankt!</h2><p>Je bericht is verstuurd.</p><div class="row"><button class="btn" data-x>Sluiten</button></div>';d.querySelector('.btn').focus()}
   catch(x){b.disabled=false;b.textContent='Versturen';fout.textContent='Versturen lukt nu niet. Je bericht staat er nog, probeer het straks opnieuw.'}});
  d.showModal();d.querySelector('textarea').focus()}
+/* eigen volgorde bewaren en melden */
+function zetVolg(ids,id,q){keep(()=>{const n=net();n.on=ids;n.eigen=1},q);const i=ids.indexOf(id);$('#vs').textContent=`${LINES.find(l=>l.id===id).t} staat nu op plek ${i+1} van ${ids.length}.`}
+/* slepen aan de greep */
+app.addEventListener('pointerdown',ev=>{const g=ev.target.closest('.greep');if(!g||ev.button)return;ev.preventDefault();
+ const li=g.closest('li'),ol=li.parentNode,oud=[...ol.children].map(x=>x.dataset.id)+'';let y0=ev.clientY,y=y0,raf=0;g.setPointerCapture(ev.pointerId);li.classList.add('sleep');
+ /* de buren verhuizen, niet de gesleepte rij zelf: anders verliest de vinger zijn greep */
+ const zet=()=>{const vorig=li.previousElementSibling,volgend=li.nextElementSibling,d=y-y0;
+  if(volgend&&d>volgend.offsetHeight/2){const h=volgend.offsetHeight;li.before(volgend);y0+=h}else if(vorig&&-d>vorig.offsetHeight/2){const h=vorig.offsetHeight;li.after(vorig);y0-=h}
+  li.style.transform=`translateY(${Math.max(li.previousElementSibling?-1e4:-8,Math.min(li.nextElementSibling?1e4:8,y-y0))}px)`};
+ /* aan de rand van het scherm schuift de lijst mee */
+ const rand=()=>{const s=y<90?-7:y>innerHeight-170?7:0;if(s){const v=scrollY;scrollBy(0,s);y0-=scrollY-v;zet()}raf=requestAnimationFrame(rand)};raf=requestAnimationFrame(rand);
+ const mv=e=>{y=e.clientY;zet()},klaar=()=>{cancelAnimationFrame(raf);g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',klaar);g.removeEventListener('pointercancel',klaar);
+  li.classList.remove('sleep');li.style.transform='';const ids=[...ol.children].map(x=>x.dataset.id);if(ids+''!==oud)zetVolg(ids,li.dataset.id)};
+ g.addEventListener('pointermove',mv);g.addEventListener('pointerup',klaar);g.addEventListener('pointercancel',klaar)});
 const A={
+ schuif:v=>{const [id,d]=v.split(':'),ids=onLines().map(l=>l.id),i=ids.indexOf(id),j=i+ +d;[ids[i],ids[j]]=[ids[j],ids[i]];
+  zetVolg(ids,id,`[data-v="${id}:${ids[j+ +d]?d:-d}"]`)},
+ gewoon:()=>keep(()=>{delete net().eigen},'.volg .pijl:not(:disabled)'),
  meldAan,meldUit,reactie:()=>reactie(''),fout:()=>{const i=R.q[R.i].it;reactie(`${R.l.rev?'Herhalen':`Lijn ${no(R.l)}, ${R.l.s[R.st]}`}: ${plain(i.a[0])} = ${i.nl}`)},
  bewaar,kiesKopie:()=>$('#kopief').click(),
  lang:v=>{S.lang=v;wf=-1;wq='';A.go(net().ready?'home':'lines')},

@@ -206,3 +206,13 @@ input,textarea{font:600 18px/1.4 Archivo,Arial,sans-serif;color:var(--ink);backg
 .re{border:0;border-radius:16px;padding:24px 22px;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--bg);color:var(--ink)}.re::backdrop{background:#11151a99}
 .re h2{margin-bottom:8px}.re fieldset{border:0;padding:0;margin:14px 0}.re legend{font-weight:700;padding:0;margin-bottom:8px}.re fieldset label{display:flex;align-items:center;gap:12px;min-height:44px}
 .re input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--ink);flex:none}.re .name{margin:14px 0 0}.re .row{margin-top:16px}.re [role=alert]{color:var(--bad);font-weight:700;margin-top:8px}.re .hp{position:absolute;left:-9999px;width:1px}
+
+/* eigen volgorde */
+.vk{display:block;margin:-8px 0 4px;font-size:15px}
+.volg{list-style:none;margin:18px 0 14px;padding:0}.volg li{display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 0;border-bottom:1px solid var(--rule);background:var(--bg);position:relative}
+.volg li>div{flex:1}.volg b{display:block;line-height:1.25;font-weight:750}.volg small{color:var(--mut);font-size:14px}.volg .bul{min-width:44px}
+.volg svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.greep{width:36px;height:48px;margin-left:-8px;display:grid;place-items:center;color:var(--mut);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.volg .sleep{z-index:1;box-shadow:0 6px 20px #11151a33;border-radius:10px;border-color:transparent}.sleep .greep{cursor:grabbing}
+.pijl{width:44px;height:44px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}.pijl:disabled{opacity:.35;cursor:default}
+.stil{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
