@@ -4,7 +4,8 @@ const FULL={};
 for(const [lang,txt] of Object.entries(LES)){const o=FULL[lang]={};let cur;
  for(const r of txt.split('\n')){if(!r.trim())continue;
   if(r[0]==='#'){const [id,s]=r.slice(2).trim().split('/');(o[id]=o[id]||[])[+s]=cur=[]}else cur.push(r.split('='))}}
-const RIDES=4,af=k=>!!FULL[k]; /* af = er zijn lessen voor deze taal */
+/* een station heeft 3 ritten (12 woorden, 6 zinnen) en daarna 2 extra ritten met de rest (8 woorden, 2 zinnen) */
+const RIDES=3,EXTRA=2,af=k=>!!FULL[k]; /* af = er zijn lessen voor deze taal */
 
 /* ---------- Toestand: per taal eigen lijnen, ritten en woordkennis ---------- */
 const KEY='linea';
@@ -43,8 +44,11 @@ const rides=(l,i)=>net().rides[l.id+':'+i]||0;
 const stDone=(l,i)=>has(l,i)&&rides(l,i)>=RIDES;
 const soon='<span class="tag">Binnenkort</span>';
 const item=(nl,a,note)=>({k:a.split('|')[0],nl:fill(nl),a:fill(a).split('|'),note,w:!/[.!?]$/.test(a)});
-function lesson(l,i,k){const f=full(l),p=S.pref.what;
- return[...(p==='zinnen'?[]:f[i].slice(k*5,k*5+5)),...(p==='woorden'?[]:f[i].slice(20+k*2,22+k*2))].map(x=>item(x[1],x[0],x[2]))}
+function lesson(l,i,k){const p=S.pref.what;
+ return[...(p==='zinnen'?[]:full(l)[i].slice(k*4,k*4+4).map(x=>item(x[1],x[0],x[2]))),...(p==='woorden'?[]:zinnen(l,i,k))]}
+function zinnen(l,i,k){return(k<RIDES?full(l)[i].slice(20+k*2,22+k*2):full(l)[i].slice(23+k,24+k)).map(x=>item(x[1],x[0],x[2]))}
+/* extra ritten staan niet bij de gehaalde ritten: ze zijn klaar als je alles eruit al kent */
+const extras=(l,i)=>stDone(l,i)?Array.from({length:EXTRA},(_,j)=>RIDES+j).filter(k=>!lesson(l,i,k).every(x=>net().srs[x.k])):[];
 let dc={};
 function dict(){const id=S.lang+'|'+S.name;if(dc.id!==id){const m=new Map();
  for(const st of Object.values(FULL[S.lang]||{}))for(const b of st)for(const x of b||[]){const t=item(x[1],x[0],x[2]);if(!m.has(t.k))m.set(t.k,t)}
@@ -129,7 +133,7 @@ function nextStop(){for(const l of onLines()){const i=l.s.findIndex((_,i)=>has(l
 const many=(n,a,b)=>`${n} ${n===1?a:b}`;
 const opt=(k,v,t,d,on)=>`<button data-a="pref" data-v="${k}:${v}" aria-pressed="${on}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`;
 const prefs=()=>{const p=S.pref;return `<div style="${colT()}">
- <section class="q"><h2>Wat wil je leren?</h2><p class="mut">Dit geldt voor nieuwe ritten.</p><div class="ch">${opt('what','beide','Woorden en zinnen','5 woorden en 2 zinnen per rit',p.what==='beide')}${opt('what','woorden','Alleen woorden','5 woorden per rit',p.what==='woorden')}${opt('what','zinnen','Alleen zinnen','2 zinnen per rit, met meer oefening',p.what==='zinnen')}</div></section>
+ <section class="q"><h2>Wat wil je leren?</h2><p class="mut">Dit geldt voor nieuwe ritten.</p><div class="ch">${opt('what','beide','Woorden en zinnen','4 woorden en 2 zinnen per rit',p.what==='beide')}${opt('what','woorden','Alleen woorden','4 woorden per rit',p.what==='woorden')}${opt('what','zinnen','Alleen zinnen','2 zinnen per rit, met meer oefening',p.what==='zinnen')}</div></section>
  <section class="q"><h2>Hoe oefen je graag?</h2><p class="mut">Kies er één of meer.</p><div class="ch m">${opt('how','typen','Typen','Je schrijft het antwoord zelf, dit oefen je dan het meest',p.how.includes('typen'))}${opt('how','bouwen','Bouwen','Je legt letters of woorden in de juiste volgorde',p.how.includes('bouwen'))}${opt('how','kiezen','Kiezen','Je kiest uit een paar antwoorden',p.how.includes('kiezen'))}</div></section>
  <section class="q"><h2>Wil je geluid?</h2><p class="mut">${p.sound&&noVoice()?`Dit apparaat heeft geen ${L().nl}e stem. Daarom krijg je nu geen luisteroefeningen.`:'Je lessen passen zich hierop aan.'}</p><div class="ch">${opt('sound','1','Met geluid','Je hoort de uitspraak en krijgt luisteroefeningen',p.sound)}${opt('sound','0','Zonder geluid','Alles gaat met lezen en schrijven, ook in de trein',!p.sound)}</div></section></div>`};
 
@@ -181,7 +185,7 @@ home:()=>{const x=nextStop(),d=due().length,kn=known().length,s=streak(),t=day()
   <div class="vak">${['ma','di','wo','do','vr','za','zo'].map((n,i)=>{const dd=day(i-wd),y=S.days.includes(dd);return `<div class="${dd===t?'t':''}"><span>${n}</span>${y?`<svg viewBox="0 0 44 44" role="img" aria-label="geoefend" style="transform:rotate(${[-12,8,-6,11,-9,6,-14][i]}deg)"><circle cx="22" cy="22" r="20"/><circle cx="22" cy="22" r="16" class="d"/><text x="22" y="27">${+dd.slice(8)}</text></svg>`:`<b>${+dd.slice(8)}</b>`}</div>`}).join('')}</div>
   <footer><strong>${s?many(s,'oefendag','oefendagen')+' in je reeks':'Je eerste stempel krijg je na een rit'}</strong><p>Twee dagen rust mag, dan loopt je reeks gewoon door.</p></footer></section>`:''}</div>`+nav()},
 map:()=>{const x=nextStop(),on=onLines(),nu=on.filter(full),st=on.filter(l=>!full(l));
- const lijst=()=>`${nu.map(l=>{const g=l.s.filter((_,i)=>stDone(l,i)).length;return `<details class="strip" id="s-${l.id}" style="${col(l)}" ${l.id===(openL||(x?.l||nu[0]).id)?'open':''}><summary>${bul(l)}<div><h3>${l.t}</h3><small>${l.d}</small></div></summary><div class="stops">${l.s.map((s,i)=>{const nx=x&&x.l===l&&x.i===i,r=rides(l,i);return `<button class="stop${stDone(l,i)?' done':''}${nx?' nx':''}" data-a="les" data-v="${l.id}:${i}"><i></i><em>${s}${r&&r<RIDES?`<small>${r} van ${RIDES} ritten</small>`:''}</em>${nx?'<span>Stap in</span>':''}</button>`}).join('')}</div></details>`}).join('')}
+ const lijst=()=>`${nu.map(l=>{const g=l.s.filter((_,i)=>stDone(l,i)).length;return `<details class="strip" id="s-${l.id}" style="${col(l)}" ${l.id===(openL||(x?.l||nu[0]).id)?'open':''}><summary>${bul(l)}<div><h3>${l.t}</h3><small>${l.d}</small></div></summary><div class="stops">${l.s.map((s,i)=>{const nx=x&&x.l===l&&x.i===i,r=rides(l,i),ex=extras(l,i).length;return `<button class="stop${stDone(l,i)?' done':''}${nx?' nx':''}" data-a="les" data-v="${l.id}:${i}"><i></i><em>${s}${r&&r<RIDES?`<small>${r} van ${RIDES} ritten</small>`:ex?`<small>Nog ${many(ex,'extra rit','extra ritten')} als je wilt</small>`:''}</em>${nx?'<span>Stap in</span>':''}</button>`}).join('')}</div></details>`}).join('')}
  ${st.length?`<section class="straks"><h2>Binnenkort</h2><p class="mut">Deze lijnen heb je gekozen. Ze gaan open zodra de lessen klaar zijn.</p>${st.map(l=>`<div id="s-${l.id}" style="${col(l)}">${bul(l)}<div><b>${l.t}</b><small>${l.d}</small></div></div>`).join('')}</section>`:''}`;
  return top('Mijn lijnen')+`<div class="in page nar" style="${colT()}"><div class="seg" role="group" aria-label="Weergave"><button data-a="wg" data-v="lijst" aria-pressed="${!kaart}">Lijst</button><button data-a="wg" data-v="kaart" aria-pressed="${kaart}">Kaart</button></div>
  <div class="acties">${on.length>1?'<button data-a="go" data-v="volg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg>Volgorde aanpassen</button>':''}<button data-a="go" data-v="lines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Lijnen kiezen</button></div>
@@ -204,7 +208,7 @@ les:()=>{const l=R.l,e=R.q[R.i],pc=Math.round(100*R.i/R.q.length);
  return `<div class="les" style="${col(l)}"><div class="in ltop"><button class="x" data-a="go" data-v="${R.from}" aria-label="Les stoppen">×</button><div class="trk"><i style="width:${pc}%"></i><b style="left:${pc}%">${train(l,0,0)}</b></div></div><div class="ex"><div class="in">${e.k==='intro'?intro(e):E[e.k](e)}</div></div>
  <div class="fb" id="fb"><div class="in">${['intro','paren'].includes(e.k)?'':'<button class="lnk" data-a="weet">Weet ik niet</button>'}<button class="btn" id="main" data-a="${['intro','paren'].includes(e.k)?'nxt':'chk'}" ${e.k==='intro'?'':'disabled'}>${['intro','paren'].includes(e.k)?'Verder':'Controleer'}</button></div></div></div>`},
 vertrek:()=>`<button class="wel vertrek" data-a="gaan" style="${col(R.l)}"><span class="in kop">${bul(R.l)}<b>${R.l.t}</b></span>${grote([R.l.c])}<span class="in"><small>Volgend station</small><strong>${R.l.s[R.st]}</strong><span class="p">Een station bestaat uit ${RIDES} korte ritten.</span></span></button>`,
-end:()=>{const f=full(R.l),more=f&&R.k<RIDES-1,s=streak(),rev=R.l.rev;return `<div class="wel on" style="${col(R.l)}"><div class="in kop">${rev?'<b>Herhalen</b>':`${bul(R.l)}<b>${R.l.s[R.st]}</b>`}</div>${grote([R.l.c])}<div class="in"><h1 lang="${S.lang}">${L().done}</h1><p>${rev?`Je hebt ${many(R.n,'kaart','kaarten')} herhaald.`:more?`Rit ${R.k+1} van ${RIDES} gehaald.`:`Station gehaald.`} ${R.bad.size?`${many(R.bad.size,'woord of zin komt','woorden en zinnen komen')} morgen nog eens terug.`:'Alles in één keer goed.'}${S.pref.streak&&s>1?` Je reeks staat op ${s} oefendagen.`:''}</p><div class="row end">${more?`<button class="btn" data-a="les" data-v="${R.l.id}:${R.st}:${R.k+1}">Volgende rit</button>`:''}<button class="btn ${more?'alt':''}" data-a="go" data-v="${R.from}">Klaar</button></div></div></div>`}};
+end:()=>{const f=full(R.l),more=f&&R.k<RIDES-1,s=streak(),rev=R.l.rev,ex=f&&!more?extras(R.l,R.st):[];return `<div class="wel on" style="${col(R.l)}"><div class="in kop">${rev?'<b>Herhalen</b>':`${bul(R.l)}<b>${R.l.s[R.st]}</b>`}</div>${grote([R.l.c])}<div class="in"><h1 lang="${S.lang}">${L().done}</h1><p>${rev?`Je hebt ${many(R.n,'kaart','kaarten')} herhaald.`:more?`Rit ${R.k+1} van ${RIDES} gehaald.`:R.k<RIDES?'Station gehaald.':'Extra rit gehaald.'} ${R.bad.size?`${many(R.bad.size,'woord of zin komt','woorden en zinnen komen')} morgen nog eens terug.`:'Alles in één keer goed.'}${S.pref.streak&&s>1?` Je reeks staat op ${s} oefendagen.`:''}</p><div class="row end">${more?`<button class="btn" data-a="les" data-v="${R.l.id}:${R.st}:${R.k+1}">Volgende rit</button>`:''}<button class="btn ${more?'alt':''}" data-a="go" data-v="${R.from}">Klaar</button>${ex.length?`<button class="btn alt" data-a="les" data-v="${R.l.id}:${R.st}:${ex[0]}">Extra rit</button>`:''}</div></div></div>`}};
 
 /* ---------- Oefeningen: kiezen, bouwen of typen; h = op gehoor ---------- */
 const toks=s=>s.replace(/[.,!?¿¡]/g,'').split(/\s+/).filter(Boolean);
@@ -231,16 +235,16 @@ function mk(it,k,pool,h){const e={k,it,h};
 const paren=l=>({k:'paren',it:l[0],l,r:mix(l)});
 const hows=()=>['kiezen','bouwen','typen'].filter(h=>S.pref.how.includes(h));
 function begin(o){R={i:0,ch:[],bad:new Set(),seen:new Set(),from:S.view==='end'?R.from:S.view==='map'||S.view==='words'?S.view:'home',...o};const eerst=!o.l.rev&&!o.l.s.some((_,i)=>rides(o.l,i))&&!net().gezien?.includes(o.l.id)&&!matchMedia('(prefers-reduced-motion:reduce)').matches;S.view=eerst?'vertrek':'les';draw();scrollTo(0,0);if(eerst){(net().gezien??=[]).push(o.l.id);save();const r=R;setTimeout(()=>{if(R===r&&S.view==='vertrek')A.gaan()},2600)}}
-function start(v){const [id,si,kk]=v.split(':'),l=LINES.find(x=>x.id===id),st=+si,k=kk?+kk:rides(l,st)%RIDES,its=lesson(l,st,k),q=[],hs=hows(),snd=canHear();
+function start(v){const [id,si,kk]=v.split(':'),l=LINES.find(x=>x.id===id),st=+si,k=kk?+kk:stDone(l,st)?extras(l,st)[0]??0:rides(l,st),its=lesson(l,st,k),q=[],hs=hows(),snd=canHear();
  const pool=full(l)?full(l)[st].map(x=>item(x[1],x[0],x[2])):its,only=full(l)&&S.pref.what==='zinnen';
  /* opbouw: een nieuw item, het vorige meteen oefenen, dan koppelen, dan alles nog eens met de zwaarste vorm; bij typen typ je alles dus minstens twee keer */
- const zwaar=hs.at(-1),ws=its.filter(x=>x.w),zs=its.filter(x=>!x.w),orde=ws.length===5&&zs.length===2?[...ws.slice(0,3),zs[0],...ws.slice(3),zs[1]]:its;
+ const zwaar=hs.at(-1),ws=its.filter(x=>x.w),zs=its.filter(x=>!x.w),h=Math.ceil(ws.length/2),orde=ws.length&&zs.length?[...ws.slice(0,h),zs[0],...ws.slice(h),...zs.slice(1)]:its;
  const eerst=it=>(only?hs:[!it.w&&hs.includes('bouwen')?'bouwen':zwaar]).forEach(h=>q.push(mk(it,h,pool)));
  orde.forEach((it,i)=>{q.push({k:'intro',it});if(i)eerst(orde[i-1])});eerst(orde.at(-1));
  if(hs.includes('kiezen')&&ws.length>3)q.push(paren(ws));
  else if(zwaar==='typen'&&hs.includes('bouwen'))mix(ws).slice(0,2).forEach(it=>q.push(mk(it,'bouwen',pool)));
  /* de zinnen komen twee keer in de laatste ronde, samen met die van de vorige rit */
- const oud=k&&full(l)&&S.pref.what!=='woorden'?full(l)[st].slice(18+k*2,20+k*2).map(x=>item(x[1],x[0],x[2])).filter(x=>net().srs[x.k]):[];
+ const oud=k&&full(l)&&S.pref.what!=='woorden'?zinnen(l,st,k-1).filter(x=>net().srs[x.k]):[];
  const r1=mix(its),r2=mix([...zs,...oud]);if(r2.length>1&&r2[0].k===r1.at(-1).k)r2.push(r2.shift());
  [...r1,...r2].forEach((it,i)=>q.push(mk(it,zwaar,pool,snd&&i%3===1)));
  begin({l,st,k,q})}
@@ -278,7 +282,7 @@ function next(){R.i++;R.ch=[];R.opt=null;
   for(const k of R.seen)if(!R.bad.has(k)){const o=n.srs[k];if(!o||o.d<=day()||!R.l.rev){const b=!o?1:o.d<=day()?Math.min(6,o.b+1):o.b;n.srs[k]={b,d:o&&o.d>day()?o.d:day([1,2,4,8,16,32][b-1])}}}
   if(!S.days.includes(day()))S.days.push(day());
   if(SERVER&&M.adres)stuur('/geoefend',{adres:M.adres}).catch(()=>{});
-  if(!R.l.rev){if(full(R.l)){const y=R.l.id+':'+R.st;n.rides[y]=Math.max(n.rides[y]||0,R.k+1)}else if(!n.done.includes(R.l.id))n.done.push(R.l.id)}
+  if(!R.l.rev){if(full(R.l)){if(R.k<RIDES){const y=R.l.id+':'+R.st;n.rides[y]=Math.max(n.rides[y]||0,R.k+1)}}else if(!n.done.includes(R.l.id))n.done.push(R.l.id)}
   S.view='end'}draw()}
 /* de oefening staat midden op het scherm; vanaf de eerste tik blijft ze op haar plek staan */
 function vast(){const i=$('.ex .in');if(!i||i.style.paddingTop)return;const y=i.firstElementChild.getBoundingClientRect().top-i.getBoundingClientRect().top;i.style.paddingTop=y+'px';i.style.alignContent='start'}

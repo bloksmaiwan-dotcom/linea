@@ -8,7 +8,7 @@ De app is een gewone website. Voortgang staat alleen op het apparaat van de gebr
 
 - `index.html`, `style.css`, `app.js`: de app
 - `data.js`: talen, zones en lijnen
-- `it.js`, `es.js`, `fr.js` en `de.js`: de lessen per taal, per station 20 woorden en 8 zinnen
+- `it.js`, `es.js`, `fr.js` en `de.js`: de lessen per taal, per station 20 woorden en 8 zinnen (drie ritten met samen 12 woorden en 6 zinnen, de rest zit in twee extra ritten)
 - `sw.js`: zorgt dat de app offline werkt
 - `fonts/`: het lettertype Archivo (SIL Open Font License, zie `fonts/LICENSE.txt`)
 
