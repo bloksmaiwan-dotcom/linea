@@ -30,3 +30,7 @@ In `server/` staat een kleine Cloudflare Worker met een D1-database. Die verstuu
 - Het adres van de server staat bij `SERVER` in `data.js`. Is dat leeg, dan staan beide onderdelen uit.
 
 Testen: `cd server && npm test`.
+
+## Voortgang
+
+Voortgang staat in localStorage onder `linea`. `rides` telt per station de gehaalde gewone ritten (oude versies telden tot 4, dat geldt nu ook als klaar). Extra ritten staan er niet in: die zijn klaar als alle woorden en zinnen eruit in `srs` staan. Verander deze opslag niet, anders raken gebruikers hun voortgang kwijt.
